@@ -1,0 +1,31 @@
+-- Comprobación del portal de inscripciones. SOLO LEE: no cambia nada.
+-- Pégalo en Supabase → SQL Editor → Run, antes y después de 0011 y 0012.
+-- Antes: el bloque A debe estar en OK. Después: todo en OK.
+with c (orden, bloque, comprobacion, ok) as (
+  values
+  (1, 'A. Base', 'Tablas de gestión (0001)', to_regclass('public.jugadores') is not null and to_regclass('public.licencias') is not null),
+  (2, 'A. Base', 'Acceso por DNI (0006)', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'dni')),
+  (3, 'A. Base', 'Rol coordinador (0007)', to_regprocedure('public.can_view_all()') is not null),
+  (4, 'A. Base', 'Web pública (0008)', to_regclass('public.site_config') is not null),
+  (5, 'A. Base', 'Permisos de la web pública (0009)', exists (select 1 from pg_policies where schemaname = 'public' and policyname = 'config_select')),
+  (6, 'A. Base', 'Hay al menos un administrador activo', exists (select 1 from public.profiles where rol = 'admin' and activo)),
+  (7, 'A. Base', 'Esta cuenta puede leer los archivos desde las funciones',
+      has_table_privilege(current_user, 'storage.objects', 'select')
+      and (select rolbypassrls or rolsuper from pg_roles where rolname = current_user)),
+  (10, 'B. Inscripciones (0011)', 'Tablas creadas', to_regclass('public.inscripciones') is not null and to_regclass('public.temporadas') is not null),
+  (11, 'B. Inscripciones (0011)', 'Las cuentas nuevas entran como familia',
+      exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'handle_new_user' and prosrc like '%''familia''%')
+      and exists (select 1 from pg_trigger where tgname = 'on_auth_user_created' and tgenabled <> 'D')),
+  (12, 'B. Inscripciones (0011)', 'Nadie puede crearse su propio perfil', not exists (select 1 from pg_policies where schemaname = 'public' and policyname = 'profiles_insert_self')),
+  (13, 'B. Inscripciones (0011)', 'Funciones de envío y revisión', to_regprocedure('public.guardar_inscripcion(uuid,uuid,jsonb,boolean,boolean)') is not null and to_regprocedure('public.alta_inscripcion(uuid,uuid)') is not null),
+  (14, 'B. Inscripciones (0011)', 'Solicitudes protegidas', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.inscripciones')), false)
+      and not coalesce(has_table_privilege('anon', to_regclass('public.inscripciones'), 'select'), true)),
+  (20, 'C. Documentos y avisos (0012)', 'Tablas creadas', to_regclass('public.inscripcion_documentos') is not null and to_regclass('public.avisos') is not null),
+  (21, 'C. Documentos y avisos (0012)', 'Documentos y avisos protegidos', coalesce((select bool_and(relrowsecurity) and count(*) = 2 from pg_class where oid in (to_regclass('public.inscripcion_documentos'), to_regclass('public.avisos'))), false)),
+  (22, 'C. Documentos y avisos (0012)', 'Carpeta de archivos privada', exists (select 1 from storage.buckets where id = 'inscripciones' and not public)),
+  (23, 'C. Documentos y avisos (0012)', 'Permisos de los archivos', (select count(*) = 3 from pg_policies where schemaname = 'storage' and policyname like 'ins\_archivo\_%')),
+  (24, 'C. Documentos y avisos (0012)', 'Avisos automáticos activos', exists (select 1 from pg_trigger where tgname = 'inscripciones_avisar' and tgenabled <> 'D')),
+  (25, 'C. Documentos y avisos (0012)', 'Solo el servidor puede enviar avisos', coalesce(has_function_privilege('service_role', to_regprocedure('public.tomar_avisos(integer)'), 'execute')
+      and not has_function_privilege('authenticated', to_regprocedure('public.tomar_avisos(integer)'), 'execute'), false))
+)
+select bloque, comprobacion, case when ok then 'OK' else 'FALTA' end as resultado from c order by orden;

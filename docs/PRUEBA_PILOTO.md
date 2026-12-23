@@ -1,0 +1,94 @@
+# Prueba piloto de inscripciones
+
+Primero lo pruebas tú con un jugador inventado; después, un equipo. Mientras tanto, el menú *Inscripciones* de la web sigue llevando a Cluber.
+
+Los nombres de los menús de Supabase pueden variar un poco según la versión.
+
+## 1. Base de datos (Supabase)
+
+- [ ] Copia de seguridad: *Database → Backups*. Si vuestro plan no la incluye, exporta al menos las tablas `profiles`, `equipos`, `jugadores`, `licencias` y `entrenador_equipos` a CSV desde *Table Editor*.
+- [ ] *SQL Editor*: ejecuta `supabase/verificar.sql`. El bloque **A** debe salir en OK. Si algo dice FALTA, para aquí. Es normal que B y C digan FALTA.
+- [ ] Ejecuta `supabase/migrations/0011_inscripciones.sql`.
+- [ ] Ejecuta `supabase/migrations/0012_documentos_avisos.sql`.
+- [ ] Repite `supabase/verificar.sql`: ahora **todo** debe salir en OK.
+- [ ] Comprueba que la web actual y el acceso de un entrenador siguen funcionando.
+
+## 2. Correo
+
+Para la prueba basta una cuenta de Gmail del club: activa la verificación en dos pasos y crea una *contraseña de aplicación*. Si más adelante tenéis dominio propio, conviene pasar a un servicio de envío.
+
+- [ ] *Authentication → SMTP Settings*: servidor `smtp.gmail.com`, puerto `465`, usuario = la cuenta, contraseña = la de aplicación, remitente = la misma cuenta, nombre `Muro CF`.
+- [ ] *Authentication → Rate Limits*: revisa el máximo de correos por hora. Tiene que superar el número de familias que puedan entrar a la vez.
+- [ ] *Authentication → URL Configuration → Redirect URLs*: añade `https://gestion-interna-muro.vercel.app/inscripciones/familias`.
+- [ ] *Authentication → Sign In / Providers → Email*: **Confirm email** sigue desactivado, como hasta ahora.
+- [ ] *Authentication → Email Templates → Magic Link*. Asunto: `Tu acceso a las inscripciones del Muro CF`. Contenido:
+
+```html
+<h2>Inscripciones Muro CF</h2>
+<p>Pulsa para entrar:</p>
+<p><a href="{{ .ConfirmationURL }}">Entrar en el portal</a></p>
+<p>O escribe este código en la página: <strong>{{ .Token }}</strong></p>
+<p>Si no lo has pedido tú, ignora este correo.</p>
+```
+
+## 3. Avisos automáticos
+
+- [ ] *Edge Functions*: crea `enviar-avisos` con el contenido de `supabase/functions/enviar-avisos/index.ts` y desactiva **Verify JWT**.
+- [ ] *Edge Functions → Secrets*:
+
+| Nombre | Valor |
+|---|---|
+| `AVISOS_SECRET` | una clave larga inventada |
+| `SITE_URL` | `https://gestion-interna-muro.vercel.app` |
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_USER` | la cuenta de correo |
+| `SMTP_PASS` | la contraseña de aplicación |
+| `SMTP_FROM` | `Muro CF <la cuenta de correo>` |
+
+- [ ] *Integrations → Cron*: tarea cada 5 minutos (`*/5 * * * *`), tipo *Edge Function*, `enviar-avisos`, POST, con la cabecera `x-avisos-secret` = `AVISOS_SECRET`.
+
+No envíes estas claves por chat ni las guardes en GitHub: el repositorio es público.
+
+## 4. Publicar la app
+
+- [ ] **Solo con el paso 1 terminado**, une la rama `claude/stoic-bell-l4jf3f` a la principal. Vercel publica solo.
+
+## 5. Ensayo tuyo, con datos inventados
+
+- [ ] *Gestión → Inscripciones → + Temporada*. Completa los textos legales, guarda, elige los documentos y ábrela.
+- [ ] Desde el móvil, con un correo personal que **no** sea el de administrador: `https://gestion-interna-muro.vercel.app/inscripciones/familias`. Usa una ventana privada si ya habías entrado en la gestión.
+- [ ] Entra con el enlace. Sal y entra otra vez con el código.
+- [ ] Inscribe a «Prueba Prueba» y marca *No autorizo* en imagen. Sube una foto hecha con la cámara y un PDF. No uses un DNI real.
+- [ ] En unos 5 minutos llega «Hemos recibido tu solicitud». Mira también en spam.
+- [ ] Como administrador: abre los archivos, marca uno como no válido y pide una corrección. Comprueba que llegan los correos.
+- [ ] Como familia: corrige y repite el documento.
+- [ ] Acepta la solicitud y asigna un equipo. **No** pulses *Pasar a la plantilla* todavía si el equipo es real.
+- [ ] Exporta a Excel y comprueba que están todos los campos que usáis ahora.
+- [ ] Repite el acceso con un iPhone y con un Android.
+- [ ] Elimina la solicitud de prueba.
+
+## 6. Un equipo
+
+Elige uno cuyo entrenador pueda ayudar, mejor si hay hermanos. Avisa de que es una prueba y de que **la inscripción oficial sigue siendo la de Cluber**.
+
+Mensaje para el grupo:
+
+> Hola, familias. Estamos preparando el nuevo sistema de inscripciones del club y necesitamos vuestra ayuda para probarlo. Entrad aquí con vuestro correo y rellenad la solicitud:
+> https://gestion-interna-muro.vercel.app/inscripciones/familias
+> Es solo una prueba: no hay que pagar nada y vuestra inscripción actual no cambia. Si algo no se entiende o falla, mandadnos una captura (sin datos personales). ¡Gracias!
+
+Para el piloto pide como mucho la foto. Deja los DNI para cuando el asesor haya validado los textos.
+
+Damos la prueba por buena si:
+
+- [ ] Al menos 8 de cada 10 familias terminan sin ayuda.
+- [ ] Todos los correos llegan, y no a spam.
+- [ ] No falta ningún dato que el club necesite.
+- [ ] Nadie ve datos de otra familia.
+
+## Si algo va mal
+
+- **Parar las inscripciones:** *Editar temporada* → desmarca *Inscripciones abiertas*.
+- **Volver a la versión anterior:** en Vercel, *Deployments* → la anterior → *Instant Rollback*. La base de datos nueva es compatible con la app anterior.
+- **No borres tablas** para deshacer: contienen datos de las familias.
+- **No llegan los avisos:** mira *Edge Functions → enviar-avisos → Logs*. «No autorizado» significa que la clave de la tarea no coincide.

@@ -62,7 +62,7 @@ npm run dev
 
 Las familias entran en `/inscripciones/familias` con su correo (enlace o código, sin contraseña) y envían la solicitud. El administrador la revisa en *Gestión → Inscripciones*.
 
-Puesta en marcha, en este orden:
+Guía completa para la primera prueba: [docs/PRUEBA_PILOTO.md](docs/PRUEBA_PILOTO.md). En resumen, y en este orden:
 
 1. Haz una copia de seguridad y ejecuta `0011_inscripciones.sql` y `0012_documentos_avisos.sql` **antes** de publicar esta versión.
 2. *Authentication → SMTP*: configura un servicio de correo propio. El que trae Supabase es solo para pruebas y no sirve para escribir a las familias.
