@@ -30,6 +30,8 @@ function redactar(a: Aviso, portal: string): { subject: string; text: string } {
     aceptada: ['Solicitud aceptada', `El club ha aceptado ${de}.${faltan}`],
     documento: ['Hay que volver a subir un documento', `Algún documento de ${de} no es válido. Entra en el portal para ver el motivo y subirlo de nuevo.`],
     recordatorio: ['Faltan documentos de la inscripción', `Todavía faltan documentos en ${de}.${faltan}`],
+    cuotas: ['Ya puedes consultar los pagos', `Ya están disponibles los pagos de ${de}. Entra en el portal para ver los importes, las fechas y cómo pagar.`],
+    cuota_vencida: ['Tienes un pago pendiente', `Hay algún pago fuera de plazo en ${de}. Entra en el portal para consultarlo. Si ya lo has hecho, avisa al club.`],
   } as Record<string, [string, string]>)[a.tipo] ?? [
     'Novedades en tu solicitud',
     `Hay novedades en ${de}. Entra en el portal para consultarlas.`,

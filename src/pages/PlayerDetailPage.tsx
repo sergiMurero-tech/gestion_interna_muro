@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
-import type { Equipo, Jugador, Licencia } from '../types/db'
+import type { Equipo, Jugador, JugadorTemporada, Licencia } from '../types/db'
 import Spinner from '../components/Spinner'
 import LicenseBadge from '../components/LicenseBadge'
 import { generateParteLesiones, bytesToBlob, downloadBlob, slugify } from '../lib/pdf'
@@ -21,6 +21,7 @@ export default function PlayerDetailPage() {
   const [player, setPlayer] = useState<Jugador | null>(null)
   const [team, setTeam] = useState<Equipo | null>(null)
   const [license, setLicense] = useState<Licencia | null>(null)
+  const [historial, setHistorial] = useState<JugadorTemporada[]>([])
   const [loading, setLoading] = useState(true)
 
   const [showFlow, setShowFlow] = useState(false)
@@ -42,6 +43,8 @@ export default function PlayerDetailPage() {
       }
       const { data: lic } = await supabase.from('licencias').select('*').eq('jugador_id', playerId).maybeSingle()
       setLicense(lic ?? null)
+      const { data: h } = await supabase.from('jugador_temporadas').select('*').eq('jugador_id', playerId).order('temporada', { ascending: false })
+      setHistorial((h ?? []) as JugadorTemporada[])
       setLoading(false)
     })()
   }, [playerId])
@@ -126,6 +129,12 @@ export default function PlayerDetailPage() {
               <LicenseBadge has={hasLicense} />
             </dd>
           </div>
+          {historial.length > 1 && (
+            <div className="col-span-2">
+              <dt className="mb-1 text-zinc-500 dark:text-zinc-400">Temporadas en el club</dt>
+              {historial.map((h) => <dd key={h.temporada}>{h.temporada} · {h.equipo}</dd>)}
+            </div>
+          )}
         </dl>
 
         {!hasLicense && (

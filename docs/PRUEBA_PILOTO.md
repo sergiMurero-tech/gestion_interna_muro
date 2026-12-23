@@ -7,10 +7,10 @@ Los nombres de los menús de Supabase pueden variar un poco según la versión.
 ## 1. Base de datos (Supabase)
 
 - [ ] Copia de seguridad: *Database → Backups*. Si vuestro plan no la incluye, exporta al menos las tablas `profiles`, `equipos`, `jugadores`, `licencias` y `entrenador_equipos` a CSV desde *Table Editor*.
-- [ ] *SQL Editor*: ejecuta `supabase/verificar.sql`. El bloque **A** debe salir en OK. Si algo dice FALTA, para aquí. Es normal que B y C digan FALTA.
+- [ ] *SQL Editor*: ejecuta `supabase/verificar.sql`. El bloque **A** debe salir en OK. Si algo dice FALTA, para aquí. Es normal que los demás digan FALTA.
 - [ ] Ejecuta `supabase/migrations/0011_inscripciones.sql`.
 - [ ] Ejecuta `supabase/migrations/0012_documentos_avisos.sql`.
-- [ ] Repite `supabase/verificar.sql`: ahora **todo** debe salir en OK.
+- [ ] Repite `supabase/verificar.sql`: los bloques A, B y C deben salir en OK.
 - [ ] Comprueba que la web actual y el acceso de un entrenador siguen funcionando.
 
 ## 2. Correo
@@ -85,6 +85,17 @@ Damos la prueba por buena si:
 - [ ] Todos los correos llegan, y no a spam.
 - [ ] No falta ningún dato que el club necesite.
 - [ ] Nadie ve datos de otra familia.
+
+## 7. Cuotas y renovaciones
+
+Está programado, pero **no publicado**. Orden obligatorio: primero la base de datos y después la web.
+
+- [ ] *SQL Editor*: ejecuta `supabase/migrations/0013_cuotas.sql` y después `supabase/migrations/0014_renovaciones.sql`.
+- [ ] Repite `supabase/verificar.sql`: los bloques D y E también deben salir en OK.
+- [ ] Si `enviar-avisos` ya estaba creada, sustituye su código por el nuevo: incluye los correos de cuotas.
+- [ ] Publica la app uniendo la rama a la principal.
+- [ ] *Gestión → Cuotas → Configurar*: importes por categoría, plazos, descuento por hermano y cómo se paga.
+- [ ] Con el jugador inventado: genera sus recibos, marca uno como pagado y mira cómo lo ve la familia. Para eliminar después la solicitud, pulsa antes *Deshacer pago*.
 
 ## Si algo va mal
 

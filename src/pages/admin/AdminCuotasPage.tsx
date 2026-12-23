@@ -1,0 +1,430 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import {
+  CATEGORIAS, ESTADOS_COBRO, METODOS, estadoCobro, euros, hoyIso, recibosCsv, referencia, suma, type EstadoCobro,
+} from '../../lib/cuotas'
+import { fechaEs, normaliza } from '../../lib/inscripciones'
+import { downloadBlob } from '../../lib/pdf'
+import type { Equipo, Inscripcion, Recibo, Temporada, TemporadaPagos } from '../../types/db'
+import Modal from '../../components/Modal'
+import Spinner from '../../components/Spinner'
+
+/** Supabase devuelve como mucho 1000 filas por consulta: se piden por tandas para que los totales sean exactos. */
+async function todas<T>(tabla: string, temporadaId: string): Promise<T[]> {
+  const filas: T[] = []
+  for (;;) {
+    const { data, error } = await supabase.from(tabla).select('*').eq('temporada_id', temporadaId)
+      .order('id').range(filas.length, filas.length + 999)
+    if (error) throw new Error(error.message)
+    filas.push(...(data as T[]))
+    if (data.length < 1000) return filas
+  }
+}
+
+export default function AdminCuotasPage() {
+  const [temporadas, setTemporadas] = useState<Temporada[]>([])
+  const [equipos, setEquipos] = useState<Equipo[]>([])
+  const [temporadaId, setTemporadaId] = useState('')
+  const [solicitudes, setSolicitudes] = useState<Inscripcion[]>([])
+  const [recibos, setRecibos] = useState<Recibo[]>([])
+  const [config, setConfig] = useState<TemporadaPagos | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
+  const [estado, setEstado] = useState<EstadoCobro | ''>('')
+  const [busca, setBusca] = useState('')
+  const [modal, setModal] = useState<'config' | 'suelto' | Recibo | null>(null)
+
+  useEffect(() => {
+    ;(async () => {
+      const [t, e] = await Promise.all([
+        supabase.from('temporadas').select('*').order('nombre', { ascending: false }),
+        supabase.from('equipos').select('*').order('nombre'),
+      ])
+      if (t.error || e.error) setError('No se han podido cargar las temporadas. Recarga la página.')
+      const ts = (t.data ?? []) as Temporada[]
+      setTemporadas(ts)
+      setEquipos(e.data ?? [])
+      setTemporadaId((ts.find((x) => x.abierta) ?? ts[0])?.id ?? '')
+      if (!ts.length) setLoading(false)
+    })()
+  }, [])
+
+  const load = useCallback(async () => {
+    if (!temporadaId) return
+    try {
+      const [s, r, c] = await Promise.all([
+        todas<Inscripcion>('inscripciones', temporadaId),
+        todas<Recibo>('recibos', temporadaId),
+        supabase.from('temporada_pagos').select('*').eq('temporada_id', temporadaId).maybeSingle(),
+      ])
+      if (c.error) throw new Error(c.error.message)
+      setSolicitudes(s)
+      setRecibos(r.sort((a, b) => a.vence.localeCompare(b.vence)))
+      setConfig(c.data as TemporadaPagos | null)
+    } catch (e) {
+      setError(`No se han podido cargar las cuotas: ${e instanceof Error ? e.message : e}`)
+    }
+    setLoading(false)
+  }, [temporadaId])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const porId = useMemo(() => new Map(solicitudes.map((i) => [i.id, i])), [solicitudes])
+  const nombreEquipo = (id: string | null) => equipos.find((e) => e.id === id)?.nombre ?? ''
+  // Las habituales más las que tengan los equipos (p. ej. «Femenino»), sin repetir por acentos o mayúsculas.
+  const categorias = [...CATEGORIAS, ...equipos.map((e) => e.categoria.trim())]
+    .filter((c, k, xs) => c && xs.findIndex((x) => normaliza(x) === normaliza(c)) === k)
+  const temporada = temporadas.find((t) => t.id === temporadaId)
+  const conRecibo = new Set(recibos.filter((r) => r.estado !== 'anulado').map((r) => r.inscripcion_id))
+  const aceptadas = solicitudes.filter((i) => i.estado === 'aceptada')
+  const sinRecibo = aceptadas.filter((i) => !conRecibo.has(i.id))
+  const de = (e: EstadoCobro) => recibos.filter((r) => estadoCobro(r) === e)
+  const visibles = recibos.filter((r) => {
+    const i = porId.get(r.inscripcion_id)
+    const texto = `${i?.nombre} ${i?.apellidos} ${i?.contactos.map((c) => c.nombre).join(' ')} ${referencia(r)}`
+    return (estado ? estadoCobro(r) === estado : r.estado !== 'anulado') && normaliza(texto).includes(normaliza(busca))
+  })
+
+  async function rpc(nombre: string, args: object, mensaje: (d: unknown) => string | null) {
+    setBusy(true)
+    setError(null)
+    setInfo(null)
+    const { data, error: err } = await supabase.rpc(nombre, args)
+    if (err) setError(err.message)
+    else setInfo(mensaje(data))
+    await load()
+    setBusy(false)
+  }
+
+  const generar = () => {
+    if (!confirm(`Se crearán los recibos de ${sinRecibo.length} solicitudes aceptadas y se avisará a las familias por correo. ¿Continuar?`)) return
+    rpc('generar_recibos', { p_temporada: temporadaId }, (d) => {
+      const { generadas, sin_cuota } = d as { generadas: number; sin_cuota: number }
+      return `Solicitudes con recibos nuevos: ${generadas}.${sin_cuota ? ` Sin cuota para su categoría: ${sin_cuota}. Añádela en Configurar.` : ''}`
+    })
+  }
+  const recordar = () => {
+    if (!confirm('Se enviará un correo a las familias con pagos fuera de plazo. ¿Continuar?')) return
+    rpc('recordar_cuotas', { p_temporada: temporadaId }, (d) =>
+      d ? `Recordatorios preparados: ${d}. Saldrán en unos minutos.` : 'No hay nadie a quien avisar, o ya se les avisó en los últimos 7 días.')
+  }
+  const cambiar = (r: Recibo, nuevo: 'pendiente' | 'anulado', pregunta: string) => {
+    if (confirm(pregunta))
+      rpc('cambiar_recibo', { p_id: r.id, p_version: r.updated_at, p_estado: nuevo, p_metodo: null, p_fecha: null }, () => null)
+  }
+
+  if (loading) return <Spinner label="Cargando cuotas…" />
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">Cuotas</h1>
+        {temporada && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="btn-secondary"
+              disabled={visibles.length === 0}
+              onClick={() => downloadBlob(
+                new Blob([recibosCsv(visibles, (id) => porId.get(id), nombreEquipo)], { type: 'text/csv;charset=utf-8' }),
+                `cuotas_${temporada.nombre.replace('/', '-')}.csv`,
+              )}
+            >
+              Exportar para Excel ({visibles.length})
+            </button>
+            {de('vencido').length > 0 && <button className="btn-secondary" disabled={busy} onClick={recordar}>Recordar pagos</button>}
+            <button className="btn-secondary" disabled={aceptadas.length === 0} onClick={() => setModal('suelto')}>+ Recibo suelto</button>
+            <button className="btn-secondary" onClick={() => setModal('config')}>Configurar</button>
+          </div>
+        )}
+      </div>
+
+      {error && <p role="alert" className="alert-error mb-4">{error}</p>}
+      {info && <p role="status" className="alert-ok mb-4">{info}</p>}
+
+      {!temporada ? (
+        <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">Crea antes una temporada en Inscripciones.</div>
+      ) : (
+        <>
+          <dl className="mb-4 grid grid-cols-3 gap-2 text-center">
+            {([['Cobrado', de('pagado')], ['Pendiente', de('pendiente')], ['Fuera de plazo', de('vencido')]] as const).map(([t, rs]) => (
+              <div key={t} className="card p-3">
+                <dt className="text-xs text-zinc-600 dark:text-zinc-400">{t}</dt>
+                <dd className="text-lg font-bold sm:text-2xl">{euros(suma(rs))}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {!config ? (
+            <p className="alert-info mb-4">Pulsa «Configurar» para indicar las cuotas, los plazos y cómo se paga.</p>
+          ) : sinRecibo.length > 0 && (
+            <div className="alert-info mb-4 flex flex-wrap items-center justify-between gap-2">
+              <span>Solicitudes aceptadas sin recibos: {sinRecibo.length}. Asigna antes el equipo: la cuota depende de su categoría.</span>
+              <button className="btn-primary" disabled={busy} onClick={generar}>Generar recibos</button>
+            </div>
+          )}
+
+          <div className="mb-4 grid gap-2 sm:grid-cols-3">
+            <select aria-label="Temporada" className="input" value={temporadaId} onChange={(e) => { setInfo(null); setTemporadaId(e.target.value) }}>
+              {temporadas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+            </select>
+            <select aria-label="Estado" className="input" value={estado} onChange={(e) => setEstado(e.target.value as EstadoCobro | '')}>
+              <option value="">Todos menos los anulados</option>
+              {(Object.keys(ESTADOS_COBRO) as EstadoCobro[]).map((k) => <option key={k} value={k}>{ESTADOS_COBRO[k].label} ({de(k).length})</option>)}
+            </select>
+            <input aria-label="Buscar" className="input" placeholder="Buscar jugador, contacto o referencia" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          </div>
+
+          {visibles.length === 0 ? (
+            <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">No hay recibos.</div>
+          ) : (
+            <ul className="card divide-y divide-zinc-200 dark:divide-zinc-800">
+              {visibles.map((r) => {
+                const i = porId.get(r.inscripcion_id)
+                const e = ESTADOS_COBRO[estadoCobro(r)]
+                return (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                    <div className="min-w-0 flex-1 basis-56">
+                      <p className="font-medium">{i?.nombre} {i?.apellidos} · {euros(r.importe)}</p>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        {r.concepto} · {r.pagado_el ? `${METODOS[r.metodo ?? 'otro']}, ${fechaEs(r.pagado_el)}` : `hasta el ${fechaEs(r.vence)}`} · {referencia(r)}
+                        {i?.equipo_id && ` · ${nombreEquipo(i.equipo_id)}`}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className={`rounded-full px-3 py-1 font-semibold ${e.clase}`}>{e.label}</span>
+                      {r.estado === 'pendiente' && (
+                        <>
+                          <button className="btn-primary !px-2.5 !py-1.5" disabled={busy} onClick={() => setModal(r)}>Marcar pagado</button>
+                          <button className="btn-secondary !px-2.5 !py-1.5" disabled={busy} onClick={() => cambiar(r, 'anulado', '¿Anular este recibo? La familia dejará de verlo. No se puede deshacer.')}>Anular</button>
+                        </>
+                      )}
+                      {r.estado === 'pagado' && (
+                        <button className="btn-secondary !px-2.5 !py-1.5" disabled={busy} onClick={() => cambiar(r, 'pendiente', '¿Quitar el pago anotado? El recibo volverá a estar pendiente.')}>Deshacer pago</button>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </>
+      )}
+
+      {modal === 'config' && (
+        <ConfigModal categorias={categorias} temporadaId={temporadaId} config={config} hayRecibos={conRecibo.size > 0} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />
+      )}
+      {modal === 'suelto' && (
+        <SueltoModal aceptadas={aceptadas} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />
+      )}
+      {modal && typeof modal === 'object' && (
+        <PagoModal recibo={modal} nombre={`${porId.get(modal.inscripcion_id)?.nombre} ${porId.get(modal.inscripcion_id)?.apellidos}`} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />
+      )}
+    </div>
+  )
+}
+
+interface ModalProps {
+  onClose: () => void
+  onDone: () => void
+}
+
+/** Estado común de los formularios: guardar, bloqueo y error. */
+function useGuardar(onDone: () => void) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function guardar(accion: PromiseLike<{ error: { message: string } | null }>) {
+    setBusy(true)
+    setError(null)
+    const { error: err } = await accion
+    setBusy(false)
+    if (err) return setError(err.message)
+    onDone()
+  }
+  return { busy, error, setError, guardar }
+}
+
+function PagoModal({ recibo: r, nombre, onClose, onDone }: ModalProps & { recibo: Recibo; nombre: string }) {
+  const [metodo, setMetodo] = useState('transferencia')
+  const [fecha, setFecha] = useState(hoyIso())
+  const { busy, error, guardar } = useGuardar(onDone)
+  return (
+    <Modal
+      open
+      title="Marcar pagado"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+          <button
+            className="btn-primary"
+            disabled={busy || !fecha}
+            onClick={() => guardar(supabase.rpc('cambiar_recibo', { p_id: r.id, p_version: r.updated_at, p_estado: 'pagado', p_metodo: metodo, p_fecha: fecha }))}
+          >
+            Guardar pago
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4 text-sm">
+        <p>{nombre} · {r.concepto} · <strong>{euros(r.importe)}</strong></p>
+        <label className="block">
+          <span className="label">Forma de pago</span>
+          <select className="input" value={metodo} onChange={(e) => setMetodo(e.target.value)}>
+            {Object.entries(METODOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label className="block">
+          <span className="label">Fecha del pago</span>
+          <input type="date" className="input" max={hoyIso()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        </label>
+        {error && <p role="alert" className="alert-error">{error}</p>}
+      </div>
+    </Modal>
+  )
+}
+
+function SueltoModal({ aceptadas, onClose, onDone }: ModalProps & { aceptadas: Inscripcion[] }) {
+  const [f, setF] = useState({ id: '', concepto: '', importe: '', vence: '' })
+  const { busy, error, guardar } = useGuardar(onDone)
+  return (
+    <Modal
+      open
+      title="Recibo suelto"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+          <button
+            className="btn-primary"
+            disabled={busy || !f.id || !f.concepto.trim() || !(Number(f.importe) > 0) || !f.vence}
+            onClick={() => guardar(supabase.rpc('crear_recibo', { p_inscripcion: f.id, p_concepto: f.concepto, p_importe: Number(f.importe), p_vence: f.vence }))}
+          >
+            Crear recibo
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4 text-sm">
+        <label className="block">
+          <span className="label">Jugador</span>
+          <select className="input" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })}>
+            <option value="">Elige…</option>
+            {[...aceptadas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((i) => <option key={i.id} value={i.id}>{i.nombre} {i.apellidos}</option>)}
+          </select>
+        </label>
+        <label className="block">
+          <span className="label">Concepto</span>
+          <input className="input" maxLength={150} value={f.concepto} onChange={(e) => setF({ ...f, concepto: e.target.value })} />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="label">Importe (€)</span>
+            <input type="number" min="0.01" step="0.01" className="input" value={f.importe} onChange={(e) => setF({ ...f, importe: e.target.value })} />
+          </label>
+          <label className="block">
+            <span className="label">Fecha límite</span>
+            <input type="date" className="input" value={f.vence} onChange={(e) => setF({ ...f, vence: e.target.value })} />
+          </label>
+        </div>
+        <p className="text-zinc-600 dark:text-zinc-400">Se avisará a la familia por correo.</p>
+        {error && <p role="alert" className="alert-error">{error}</p>}
+      </div>
+    </Modal>
+  )
+}
+
+function ConfigModal({ categorias, temporadaId, config, hayRecibos, onClose, onDone }: ModalProps & {
+  categorias: string[]
+  temporadaId: string
+  config: TemporadaPagos | null
+  hayRecibos: boolean
+}) {
+  // Se editan como texto para poder dejar un campo vacío mientras se escribe.
+  const [cuotas, setCuotas] = useState(
+    config?.cuotas.map((c) => ({ categoria: c.categoria, importe: String(c.importe) })) ?? [{ categoria: '', importe: '' }],
+  )
+  const [plazos, setPlazos] = useState(
+    config?.plazos.map((p) => ({ ...p, porcentaje: String(p.porcentaje) })) ?? [{ nombre: 'Cuota', porcentaje: '100', vence: '' }],
+  )
+  const [descuento, setDescuento] = useState(String(config?.descuento_hermano ?? 0))
+  const [instrucciones, setInstrucciones] = useState(config?.instrucciones ?? '')
+  const { busy, error, setError, guardar } = useGuardar(onDone)
+  const total = plazos.reduce((t, p) => t + (Number(p.porcentaje) || 0), 0)
+
+  function enviar() {
+    if (cuotas.some((c) => !(Number(c.importe) > 0))) return setError('Escribe el importe de cada cuota.')
+    if (new Set(cuotas.map((c) => c.categoria)).size < cuotas.length) return setError('Hay dos cuotas para la misma categoría.')
+    if (plazos.some((p) => !p.nombre.trim() || !p.vence || !(Number(p.porcentaje) > 0))) return setError('Cada plazo necesita nombre, porcentaje y fecha límite.')
+    if (Math.abs(total - 100) > 0.001) return setError(`Los porcentajes de los plazos suman ${total}. Tienen que sumar 100.`)
+    if (!(Number(descuento) >= 0 && Number(descuento) <= 90)) return setError('El descuento por hermano debe estar entre 0 y 90.')
+    guardar(supabase.from('temporada_pagos').upsert({
+      temporada_id: temporadaId,
+      cuotas: cuotas.map((c) => ({ categoria: c.categoria, importe: Number(c.importe) })),
+      plazos: plazos.map((p) => ({ nombre: p.nombre.trim(), porcentaje: Number(p.porcentaje), vence: p.vence })),
+      descuento_hermano: Number(descuento),
+      instrucciones: instrucciones.trim(),
+      updated_at: new Date().toISOString(),
+    }))
+  }
+
+  const cambia = <T,>(xs: T[], k: number, c: Partial<T>) => xs.map((x, j) => (j === k ? { ...x, ...c } : x))
+  const quitar = 'px-2 text-xs text-red-600 hover:underline dark:text-red-400'
+
+  return (
+    <Modal
+      open
+      title="Cuotas de la temporada"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={busy} onClick={enviar}>Guardar</button>
+        </>
+      }
+    >
+      <div className="space-y-5 text-sm">
+        {hayRecibos && <p className="alert-info">Los recibos ya creados no cambian. Lo que guardes se aplicará a los siguientes.</p>}
+        <section className="space-y-2">
+          <p className="label">Cuota de la temporada por categoría</p>
+          {cuotas.map((c, k) => (
+            <div key={k} className="flex items-center gap-2">
+              <select aria-label={`Categoría ${k + 1}`} className="input flex-1" value={c.categoria} onChange={(e) => setCuotas(cambia(cuotas, k, { categoria: e.target.value }))}>
+                <option value="">Todas las demás</option>
+                {categorias.map((x) => <option key={x}>{x}</option>)}
+              </select>
+              <input aria-label={`Importe ${k + 1}`} type="number" min="0.01" step="0.01" placeholder="€" className="input !w-28" value={c.importe} onChange={(e) => setCuotas(cambia(cuotas, k, { importe: e.target.value }))} />
+              {cuotas.length > 1 && <button className={quitar} onClick={() => setCuotas(cuotas.filter((_, j) => j !== k))}>Quitar</button>}
+            </div>
+          ))}
+          <button className="btn-secondary" onClick={() => setCuotas([...cuotas, { categoria: categorias.find((x) => !cuotas.some((c) => c.categoria === x)) ?? '', importe: '' }])}>+ Categoría</button>
+        </section>
+        <section className="space-y-2">
+          <p className="label">Plazos <span className="font-normal">(suman {total} %)</span></p>
+          {plazos.map((p, k) => (
+            <div key={k} className="flex flex-wrap items-center gap-2 border-b border-zinc-200 pb-2 dark:border-zinc-800">
+              <input aria-label={`Plazo ${k + 1}`} className="input flex-1 basis-32" maxLength={80} placeholder="Nombre" value={p.nombre} onChange={(e) => setPlazos(cambia(plazos, k, { nombre: e.target.value }))} />
+              <input aria-label={`Porcentaje ${k + 1}`} type="number" min="1" max="100" placeholder="%" className="input !w-20" value={p.porcentaje} onChange={(e) => setPlazos(cambia(plazos, k, { porcentaje: e.target.value }))} />
+              <input aria-label={`Fecha límite ${k + 1}`} type="date" className="input !w-40" value={p.vence} onChange={(e) => setPlazos(cambia(plazos, k, { vence: e.target.value }))} />
+              {plazos.length > 1 && <button className={quitar} onClick={() => setPlazos(plazos.filter((_, j) => j !== k))}>Quitar</button>}
+            </div>
+          ))}
+          <button className="btn-secondary" onClick={() => setPlazos([...plazos, { nombre: '', porcentaje: total < 100 ? String(100 - total) : '', vence: '' }])}>+ Plazo</button>
+        </section>
+        <label className="block">
+          <span className="label">Descuento por hermano (%)</span>
+          <input type="number" min="0" max="90" className="input !w-28" value={descuento} onChange={(e) => setDescuento(e.target.value)} />
+          <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">A partir del segundo hijo inscrito con el mismo correo. El primero paga la cuota completa.</span>
+        </label>
+        <label className="block">
+          <span className="label">Cómo pagar (lo leen las familias)</span>
+          <textarea className="input" rows={4} placeholder="Número de cuenta, Bizum… Pide que pongan la referencia del recibo en el concepto." value={instrucciones} onChange={(e) => setInstrucciones(e.target.value)} />
+        </label>
+        {error && <p role="alert" className="alert-error">{error}</p>}
+      </div>
+    </Modal>
+  )
+}

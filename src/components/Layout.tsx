@@ -22,6 +22,7 @@ export default function Layout() {
           { to: '/gestion/admin/equipos', label: 'Equipos', end: false },
           { to: '/gestion/admin/jugadores', label: 'Jugadores', end: false },
           { to: '/gestion/admin/inscripciones', label: 'Inscripciones', end: false },
+          { to: '/gestion/admin/cuotas', label: 'Cuotas', end: false },
           { to: '/gestion/admin/licencias', label: 'Licencias', end: false },
           { to: '/gestion/admin/entrenadores', label: 'Entrenadores', end: false },
           { to: '/gestion/admin/historial', label: 'Historial', end: false },

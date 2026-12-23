@@ -14,6 +14,7 @@ import AdminPlayersPage from './pages/admin/AdminPlayersPage'
 import AdminLicensesPage from './pages/admin/AdminLicensesPage'
 import AdminCoachesPage from './pages/admin/AdminCoachesPage'
 import AdminInscripcionesPage from './pages/admin/AdminInscripcionesPage'
+import AdminCuotasPage from './pages/admin/AdminCuotasPage'
 import HistoryPage from './pages/admin/HistoryPage'
 
 // Gestión web (CMS)
@@ -81,6 +82,7 @@ export default function App() {
         <Route path="admin/equipos" element={<AdminRoute><AdminTeamsPage /></AdminRoute>} />
         <Route path="admin/jugadores" element={<AdminRoute><AdminPlayersPage /></AdminRoute>} />
         <Route path="admin/inscripciones" element={<AdminRoute><AdminInscripcionesPage /></AdminRoute>} />
+        <Route path="admin/cuotas" element={<AdminRoute><AdminCuotasPage /></AdminRoute>} />
         <Route path="admin/licencias" element={<AdminRoute><AdminLicensesPage /></AdminRoute>} />
         <Route path="admin/entrenadores" element={<AdminRoute><AdminCoachesPage /></AdminRoute>} />
         <Route path="admin/historial" element={<AdminRoute><HistoryPage /></AdminRoute>} />

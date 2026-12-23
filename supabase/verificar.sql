@@ -1,6 +1,6 @@
 -- Comprobación del portal de inscripciones. SOLO LEE: no cambia nada.
--- Pégalo en Supabase → SQL Editor → Run, antes y después de 0011 y 0012.
--- Antes: el bloque A debe estar en OK. Después: todo en OK.
+-- Pégalo en Supabase → SQL Editor → Run, antes y después de cada migración.
+-- Cada bloque pasa a OK al ejecutar la migración que lleva su nombre.
 with c (orden, bloque, comprobacion, ok) as (
   values
   (1, 'A. Base', 'Tablas de gestión (0001)', to_regclass('public.jugadores') is not null and to_regclass('public.licencias') is not null),
@@ -26,6 +26,15 @@ with c (orden, bloque, comprobacion, ok) as (
   (23, 'C. Documentos y avisos (0012)', 'Permisos de los archivos', (select count(*) = 3 from pg_policies where schemaname = 'storage' and policyname like 'ins\_archivo\_%')),
   (24, 'C. Documentos y avisos (0012)', 'Avisos automáticos activos', exists (select 1 from pg_trigger where tgname = 'inscripciones_avisar' and tgenabled <> 'D')),
   (25, 'C. Documentos y avisos (0012)', 'Solo el servidor puede enviar avisos', coalesce(has_function_privilege('service_role', to_regprocedure('public.tomar_avisos(integer)'), 'execute')
-      and not has_function_privilege('authenticated', to_regprocedure('public.tomar_avisos(integer)'), 'execute'), false))
+      and not has_function_privilege('authenticated', to_regprocedure('public.tomar_avisos(integer)'), 'execute'), false)),
+  (30, 'D. Cuotas (0013)', 'Tablas creadas', to_regclass('public.recibos') is not null and to_regclass('public.temporada_pagos') is not null),
+  (31, 'D. Cuotas (0013)', 'Pagos protegidos', coalesce((select bool_and(relrowsecurity) and count(*) = 2 from pg_class where oid in (to_regclass('public.recibos'), to_regclass('public.temporada_pagos'))), false)
+      and not coalesce(has_table_privilege('authenticated', to_regclass('public.recibos'), 'update'), true)),
+  (32, 'D. Cuotas (0013)', 'Funciones de cobro', to_regprocedure('public.generar_recibos(uuid)') is not null and to_regprocedure('public.cambiar_recibo(uuid,timestamptz,text,text,date)') is not null),
+  (33, 'D. Cuotas (0013)', 'Los pagos anotados no se borran', exists (select 1 from pg_trigger where tgname = 'inscripciones_proteger_cobros' and tgenabled <> 'D')),
+  (40, 'E. Renovaciones (0014)', 'Historial por temporada', to_regclass('public.jugador_temporadas') is not null
+      and exists (select 1 from pg_trigger where tgname = 'jugadores_anotar_temporada' and tgenabled <> 'D')),
+  (41, 'E. Renovaciones (0014)', 'Historial protegido', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.jugador_temporadas')), false)
+      and not coalesce(has_table_privilege('anon', to_regclass('public.jugador_temporadas'), 'select'), true))
 )
 select bloque, comprobacion, case when ok then 'OK' else 'FALTA' end as resultado from c order by orden;

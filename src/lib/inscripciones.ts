@@ -72,11 +72,43 @@ export function normaliza(s: string): string {
     .trim()
 }
 
+/** Mismo nombre aunque cambie el orden de las palabras. */
+const claveNombre = (s: string) => normaliza(s).split(' ').sort().join(' ')
+
 /** Jugadores ya dados de alta cuyo nombre coincide (en cualquier orden de palabras). */
 export function jugadoresParecidos(i: Inscripcion, jugadores: Jugador[]): Jugador[] {
-  const clave = (s: string) => normaliza(s).split(' ').sort().join(' ')
-  const buscado = clave(`${i.nombre} ${i.apellidos}`)
-  return jugadores.filter((j) => clave(j.nombre_completo) === buscado)
+  const buscado = claveNombre(`${i.nombre} ${i.apellidos}`)
+  return jugadores.filter((j) => claveNombre(j.nombre_completo) === buscado)
+}
+
+const mismaPersona = (a: Inscripcion, b: Inscripcion) =>
+  a.fecha_nacimiento === b.fecha_nacimiento &&
+  claveNombre(`${a.nombre} ${a.apellidos}`) === claveNombre(`${b.nombre} ${b.apellidos}`)
+
+/** Jugador al que ya se vinculó esta misma familia en otra temporada: es una renovación segura. */
+export function jugadorQueRenueva(i: Inscripcion, todas: Inscripcion[], jugadores: Jugador[]): Jugador | null {
+  const anterior = todas.find(
+    (x) => x.jugador_id && x.usuario_id && x.usuario_id === i.usuario_id && x.temporada_id !== i.temporada_id && mismaPersona(x, i),
+  )
+  return jugadores.find((j) => j.id === anterior?.jugador_id) ?? null
+}
+
+/** Lo que la familia puede renovar: su última solicitud aceptada de cada jugador que aún no esté en la temporada. */
+export function renovables(lista: Inscripcion[], temporadaId: string): Inscripcion[] {
+  const actuales = lista.filter((i) => i.temporada_id === temporadaId)
+  return [...lista]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .filter((i) => i.temporada_id !== temporadaId && i.estado === 'aceptada' && !actuales.some((x) => mismaPersona(x, i)))
+    .filter((i, k, todas) => todas.findIndex((x) => mismaPersona(x, i)) === k)
+}
+
+/** Jugadores activos de temporadas anteriores que no tienen solicitud en esta. */
+export function sinRenovar(jugadores: Jugador[], deTemporada: Inscripcion[], temporada: string): Jugador[] {
+  const ids = new Set(deTemporada.map((i) => i.jugador_id))
+  const nombres = new Set(deTemporada.map((i) => claveNombre(`${i.nombre} ${i.apellidos}`)))
+  return jugadores.filter(
+    (j) => j.activo && j.temporada.trim() !== temporada && !ids.has(j.id) && !nombres.has(claveNombre(j.nombre_completo)),
+  )
 }
 
 /** Otras solicitudes de la misma temporada para el mismo jugador (p. ej. una por cada progenitor). */
@@ -92,6 +124,10 @@ function celda(v: string): string {
 }
 
 /** CSV con separador ';' y BOM: Excel en español lo abre directamente. */
+export function csv(filas: string[][]): string {
+  return '\uFEFF' + filas.map((f) => f.map(celda).join(';')).join('\r\n')
+}
+
 export function inscripcionesCsv(
   lista: Inscripcion[],
   temporada: Temporada,
@@ -115,5 +151,5 @@ export function inscripcionesCsv(
       i.comentarios, i.mensaje_club, fechaEs(i.created_at),
     ]),
   ]
-  return '\uFEFF' + filas.map((f) => f.map(celda).join(';')).join('\r\n')
+  return csv(filas)
 }

@@ -9,6 +9,8 @@ interface Props {
   inscripcion: Inscripcion | null
   /** Otra solicitud de la familia, para no volver a escribir dirección y contactos. */
   plantilla: Inscripcion | null
+  /** Solicitud de otra temporada que se renueva: rellena los datos del jugador. */
+  renueva: Inscripcion | null
   email: string
   onDone: () => void
   onCancel: () => void
@@ -34,13 +36,14 @@ const contactoVacio = (email = ''): ContactoFamiliar => ({
   email,
 })
 
-export default function InscripcionForm({ temporada, inscripcion, plantilla, email, onDone, onCancel }: Props) {
-  const familia = inscripcion ?? plantilla
+export default function InscripcionForm({ temporada, inscripcion, plantilla, renueva, email, onDone, onCancel }: Props) {
+  const jugador = inscripcion ?? renueva
+  const familia = jugador ?? plantilla
   const [d, setD] = useState({
-    nombre: inscripcion?.nombre ?? '',
-    apellidos: inscripcion?.apellidos ?? '',
-    fecha_nacimiento: inscripcion?.fecha_nacimiento ?? '',
-    documento: inscripcion?.documento ?? '',
+    nombre: jugador?.nombre ?? '',
+    apellidos: jugador?.apellidos ?? '',
+    fecha_nacimiento: jugador?.fecha_nacimiento ?? '',
+    documento: jugador?.documento ?? '',
     direccion: familia?.direccion ?? '',
     codigo_postal: familia?.codigo_postal ?? '',
     localidad: familia?.localidad ?? '',
@@ -81,10 +84,16 @@ export default function InscripcionForm({ temporada, inscripcion, plantilla, ema
   return (
     <form onSubmit={submit} className="space-y-5">
       <h1 className="text-2xl font-bold">
-        {inscripcion ? 'Corregir solicitud' : 'Nueva solicitud'} · {temporada.nombre}
+        {inscripcion ? 'Corregir solicitud' : renueva ? 'Renovar' : 'Nueva solicitud'} · {temporada.nombre}
       </h1>
       {inscripcion?.estado === 'correccion' && inscripcion.mensaje_club && (
         <p className="alert-info whitespace-pre-line">El club te pide: {inscripcion.mensaje_club}</p>
+      )}
+
+      {renueva && (
+        <p className="alert-info">
+          Hemos copiado los datos de la última vez. Revísalos y cambia lo que haga falta. Las autorizaciones hay que marcarlas de nuevo.
+        </p>
       )}
 
       <fieldset className="card p-5">

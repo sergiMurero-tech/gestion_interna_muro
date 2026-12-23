@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import {
   BORRADOR_IMAGEN, BORRADOR_PRIVACIDAD, ESTADOS, categoriaOrientativa, fechaEs, inscripcionesCsv,
-  jugadoresParecidos, normaliza, solicitudesRepetidas,
+  jugadorQueRenueva, jugadoresParecidos, normaliza, sinRenovar, solicitudesRepetidas,
 } from '../../lib/inscripciones'
 import { downloadBlob } from '../../lib/pdf'
 import { borrarArchivosDe, documentosQueFaltan, requeridosDe } from '../../lib/documentos'
@@ -92,6 +92,8 @@ export default function AdminInscripcionesPage() {
       normaliza(`${i.nombre} ${i.apellidos} ${i.contactos.map((c) => c.nombre).join(' ')}`).includes(normaliza(busca)),
   )
   const nombreEquipo = (id: string | null) => equipos.find((e) => e.id === id)?.nombre ?? ''
+
+  const faltanPorRenovar = temporada ? sinRenovar(jugadores, deTemporada, temporada.nombre) : []
 
   if (loading) return <Spinner label="Cargando inscripciones…" />
 
@@ -190,6 +192,27 @@ export default function AdminInscripcionesPage() {
               ))}
             </ul>
           )}
+
+          {faltanPorRenovar.length > 0 && (
+            <details className="card mt-5 p-4">
+              <summary className="cursor-pointer font-semibold">
+                Jugadores de la plantilla sin solicitud en {temporada.nombre} ({faltanPorRenovar.length})
+              </summary>
+              <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
+                Se comparan por nombre. Si alguien se ha inscrito con el nombre escrito de otra forma, seguirá saliendo aquí.
+              </p>
+              <ul className="mt-2 grid gap-x-6 text-sm sm:grid-cols-2">
+                {[...faltanPorRenovar]
+                  .sort((a, b) => nombreEquipo(a.equipo_id).localeCompare(nombreEquipo(b.equipo_id), 'es') || a.nombre_completo.localeCompare(b.nombre_completo, 'es'))
+                  .map((j) => (
+                    <li key={j.id} className="flex justify-between gap-2 border-b border-zinc-200 py-1.5 dark:border-zinc-800">
+                      <span>{j.nombre_completo}</span>
+                      <span className="text-zinc-600 dark:text-zinc-400">{nombreEquipo(j.equipo_id) || 'Sin equipo'}</span>
+                    </li>
+                  ))}
+              </ul>
+            </details>
+          )}
         </>
       )}
 
@@ -200,6 +223,7 @@ export default function AdminInscripcionesPage() {
           temporada={temporada}
           equipos={equipos}
           parecidos={jugadoresParecidos(abierta, jugadores)}
+          renueva={jugadorQueRenueva(abierta, lista, jugadores)}
           requeridos={requeridos.filter((r) => r.temporada_id === abierta.temporada_id)}
           documentos={documentos}
           onDocs={load}
@@ -238,11 +262,12 @@ function Dato({ t, children }: { t: string; children: React.ReactNode }) {
   )
 }
 
-function RevisionModal({ inscripcion: i, temporada, equipos, parecidos, requeridos, documentos, onDocs, repetidas, onClose, onDone }: {
+function RevisionModal({ inscripcion: i, temporada, equipos, parecidos: porNombre, renueva, requeridos, documentos, onDocs, repetidas, onClose, onDone }: {
   inscripcion: Inscripcion
   temporada: Temporada
   equipos: Equipo[]
   parecidos: Jugador[]
+  renueva: Jugador | null
   requeridos: DocumentoRequerido[]
   documentos: InscripcionDocumento[]
   onDocs: () => Promise<void>
@@ -253,8 +278,9 @@ function RevisionModal({ inscripcion: i, temporada, equipos, parecidos, requerid
   const [estado, setEstado] = useState<EstadoInscripcion>(i.estado)
   const [mensaje, setMensaje] = useState(i.mensaje_club)
   const [equipo, setEquipo] = useState(i.equipo_id ?? '')
-  // Si hay coincidencias se obliga a elegir, para no duplicar jugadores.
-  const [jugador, setJugador] = useState(parecidos.length ? '' : 'nuevo')
+  const parecidos = renueva && !porNombre.some((j) => j.id === renueva.id) ? [renueva, ...porNombre] : porNombre
+  // Si hay coincidencias se obliga a elegir, para no duplicar jugadores. Si renueva, ya se sabe quién es.
+  const [jugador, setJugador] = useState(renueva?.id ?? (parecidos.length ? '' : 'nuevo'))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const nombreEquipo = (id: string | null) => equipos.find((e) => e.id === id)?.nombre ?? 'Sin equipo'
@@ -282,10 +308,18 @@ function RevisionModal({ inscripcion: i, temporada, equipos, parecidos, requerid
   const borrar = () => {
     if (!confirm('¿Eliminar esta solicitud, sus datos personales y sus documentos? No se puede deshacer.')) return
     ejecutar(
-      borrarArchivosDe(i.id).then(
-        () => supabase.from('inscripciones').delete().eq('id', i.id),
-        (e: Error) => ({ error: e }),
-      ),
+      (async () => {
+        // Se comprueba antes de borrar los archivos: con pagos anotados la base de datos no deja eliminarla.
+        const { data, error: err } = await supabase.from('recibos').select('id').eq('inscripcion_id', i.id).eq('estado', 'pagado')
+        if (err) return { error: err }
+        if (data.length) return { error: { message: 'Tiene pagos anotados y no se puede eliminar. Míralos en Cuotas.' } }
+        try {
+          await borrarArchivosDe(i.id)
+        } catch (e) {
+          return { error: e as Error }
+        }
+        return supabase.from('inscripciones').delete().eq('id', i.id)
+      })(),
     )
   }
 
@@ -356,7 +390,7 @@ function RevisionModal({ inscripcion: i, temporada, equipos, parecidos, requerid
             </p>
             {parecidos.length > 0 && (
               <label className="block">
-                <span className="label">Hay jugadores con el mismo nombre</span>
+                <span className="label">{renueva ? 'Renueva: ya estaba en el club' : 'Hay jugadores con el mismo nombre'}</span>
                 <select className="input" value={jugador} onChange={(e) => setJugador(e.target.value)}>
                   <option value="">Elige…</option>
                   {parecidos.map((j) => <option key={j.id} value={j.id}>Es {j.nombre_completo} ({nombreEquipo(j.equipo_id)}, {j.temporada})</option>)}
@@ -408,6 +442,16 @@ function TemporadaModal({ temporada, onClose, onDone }: {
     onDone(data.id)
   }
 
+  async function eliminar() {
+    if (!temporada || !confirm(`¿Eliminar la temporada ${temporada.nombre} y su configuración? No se puede deshacer.`)) return
+    setBusy(true)
+    setError(null)
+    const { error: err } = await supabase.from('temporadas').delete().eq('id', temporada.id)
+    setBusy(false)
+    if (err) return setError(/foreign key/.test(err.message) ? 'Tiene solicitudes. Elimínalas antes o deja la temporada cerrada.' : err.message)
+    onDone('')
+  }
+
   return (
     <Modal
       open
@@ -415,6 +459,7 @@ function TemporadaModal({ temporada, onClose, onDone }: {
       onClose={onClose}
       footer={
         <>
+          {temporada && <button className="btn-secondary mr-auto" onClick={eliminar} disabled={busy}>Eliminar</button>}
           <button className="btn-secondary" onClick={onClose}>Cancelar</button>
           <button className="btn-primary" onClick={guardar} disabled={busy}>Guardar</button>
         </>

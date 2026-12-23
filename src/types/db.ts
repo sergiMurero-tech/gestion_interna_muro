@@ -208,6 +208,46 @@ export interface Aviso {
   created_at: string
 }
 
+export interface CuotaCategoria {
+  /** Vacía = el resto de categorías. */
+  categoria: string
+  importe: number
+}
+
+export interface Plazo {
+  nombre: string
+  porcentaje: number
+  vence: string
+}
+
+export interface TemporadaPagos {
+  temporada_id: string
+  cuotas: CuotaCategoria[]
+  plazos: Plazo[]
+  descuento_hermano: number
+  instrucciones: string
+}
+
+export interface Recibo {
+  id: string
+  temporada_id: string
+  inscripcion_id: string
+  concepto: string
+  importe: number
+  vence: string
+  estado: 'pendiente' | 'pagado' | 'anulado'
+  metodo: string | null
+  pagado_el: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface JugadorTemporada {
+  jugador_id: string
+  temporada: string
+  equipo: string
+}
+
 export interface Licencia {
   id: string
   jugador_id: string

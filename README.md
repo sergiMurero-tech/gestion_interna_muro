@@ -21,6 +21,8 @@ Stack: React + TypeScript + Vite + Tailwind · Supabase (Auth, PostgreSQL, Stora
    - `0008` a `0010` — web pública, permisos y menú.
    - `0011_inscripciones.sql` — portal de inscripciones (ver sección 5).
    - `0012_documentos_avisos.sql` — documentos y avisos por correo.
+   - `0013_cuotas.sql` — cuotas, plazos y control de cobros.
+   - `0014_renovaciones.sql` — historial de cada jugador por temporada.
 2. **Desactiva la confirmación por email:** *Authentication → Providers → Email →* **Confirm email = OFF**. (Los entrenadores usan emails internos sintéticos que no reciben correo.)
 3. **Crea tu usuario administrador** en *Authentication → Users → Add user* con tu email y contraseña reales (los que usarás en “Acceso administrador”).
 4. Ejecuta `0005_make_admin.sql` (ajusta el email) para convertir esa cuenta en administrador.
@@ -84,6 +86,20 @@ Si un correo falla se reintenta hasta 5 veces. Los que llevan más de 3 días si
 ### Documentos
 
 Se guardan en el bucket privado `inscripciones` y solo los ven la familia y los administradores, con enlaces que caducan en un minuto. Las fotos se reducen y pierden la ubicación GPS antes de subirse. Cuando ya no haga falta la copia de un documento validado, usa *Borrar archivo*: queda anotado que se validó.
+
+### Cuotas
+
+En *Gestión → Cuotas → Configurar* se indican la cuota de cada categoría, los plazos (en porcentaje), el descuento por hermano y cómo se paga. *Generar recibos* crea los de las solicitudes aceptadas que aún no tienen; se puede repetir sin duplicar. La categoría es la del equipo asignado y, si no hay equipo, la que toca por edad.
+
+La app **no cobra**: la familia ve los importes, las fechas y las instrucciones, y el club marca cada recibo como pagado. El pago con tarjeta o Bizum dentro de la web requiere contratar un TPV y no está hecho. Los recibos son un control interno, no facturas.
+
+- Hermanos: cuentan los inscritos con el mismo correo. Si cada progenitor inscribe a uno, hay que ajustarlo a mano (anular y crear un recibo suelto).
+- Si una solicitud deja de estar aceptada, se anulan sus recibos pendientes y se conservan los pagados.
+- Una solicitud con pagos anotados no se puede eliminar.
+
+### Renovaciones
+
+Con una temporada abierta, la familia ve *Renovar* junto a cada jugador aceptado en otra temporada, con los datos ya rellenados y las autorizaciones sin marcar. Al pasarlo a la plantilla se propone el jugador que ya existía. *Gestión → Inscripciones* lista quién de la plantilla no tiene solicitud, y la ficha del jugador muestra sus temporadas en el club. El primer año no hay solicitudes anteriores, así que todas las familias rellenan el formulario completo.
 
 Aceptar una solicitud **no** mueve al jugador: eso ocurre al pulsar *Pasar a la plantilla*, para no sacarlo de su equipo actual antes de que termine la temporada.
 
