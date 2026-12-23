@@ -20,6 +20,7 @@ Stack: React + TypeScript + Vite + Tailwind · Supabase (Auth, PostgreSQL, Stora
    - `0007_role_coordinador.sql` — rol coordinador.
    - `0008` a `0010` — web pública, permisos y menú.
    - `0011_inscripciones.sql` — portal de inscripciones (ver sección 5).
+   - `0012_documentos_avisos.sql` — documentos y avisos por correo.
 2. **Desactiva la confirmación por email:** *Authentication → Providers → Email →* **Confirm email = OFF**. (Los entrenadores usan emails internos sintéticos que no reciben correo.)
 3. **Crea tu usuario administrador** en *Authentication → Users → Add user* con tu email y contraseña reales (los que usarás en “Acceso administrador”).
 4. Ejecuta `0005_make_admin.sql` (ajusta el email) para convertir esa cuenta en administrador.
@@ -63,12 +64,26 @@ Las familias entran en `/inscripciones/familias` con su correo (enlace o código
 
 Puesta en marcha, en este orden:
 
-1. Haz una copia de seguridad y ejecuta `0011_inscripciones.sql` **antes** de publicar esta versión.
+1. Haz una copia de seguridad y ejecuta `0011_inscripciones.sql` y `0012_documentos_avisos.sql` **antes** de publicar esta versión.
 2. *Authentication → SMTP*: configura un servicio de correo propio. El que trae Supabase es solo para pruebas y no sirve para escribir a las familias.
 3. *Authentication → URL Configuration → Redirect URLs*: añade `https://<dominio>/inscripciones/familias`.
 4. *Authentication → Email Templates → Magic Link*: traduce el correo e incluye el enlace `{{ .ConfirmationURL }}` y el código `{{ .Token }}`.
-5. Crea la temporada con los textos legales validados por el club. No se puede abrir mientras queden `[huecos]`.
+5. Crea la temporada con los textos legales validados por el club. No se puede abrir mientras queden `[huecos]`. Una vez guardada, elige en *Editar temporada* qué documentos pide.
 6. Prueba con un equipo pasando el enlace directo. Cuando funcione, activa el portal en *Gestión Web → Configuración*; hasta entonces, el menú *Inscripciones* sigue llevando a la URL externa.
+
+### Avisos por correo
+
+La base de datos anota los avisos (solicitud recibida, decisión del club, documento no válido y recordatorio) y la función `supabase/functions/enviar-avisos` los envía. Para activarla:
+
+1. *Edge Functions → Deploy a new function*: nombre `enviar-avisos`, pega `index.ts` y **desactiva “Verify JWT”** (se protege con su propia clave).
+2. *Edge Functions → Secrets*: añade `AVISOS_SECRET` (una clave larga inventada), `SITE_URL` (`https://<dominio>`), `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM` (`Muro CF <correo@dominio>`). Se usa el puerto 465; Supabase bloquea el 25 y el 587.
+3. *Integrations → Cron → Create job*: cada 5 minutos (`*/5 * * * *`), tipo *Edge Function*, `enviar-avisos`, método POST, con la cabecera `x-avisos-secret` y el valor de `AVISOS_SECRET`.
+
+Si un correo falla se reintenta hasta 5 veces. Los que llevan más de 3 días sin salir se descartan, y *Gestión → Inscripciones* avisa cuando hay correos atascados. Los correos solo llevan el nombre de pila, la temporada y la lista de documentos que faltan.
+
+### Documentos
+
+Se guardan en el bucket privado `inscripciones` y solo los ven la familia y los administradores, con enlaces que caducan en un minuto. Las fotos se reducen y pierden la ubicación GPS antes de subirse. Cuando ya no haga falta la copia de un documento validado, usa *Borrar archivo*: queda anotado que se validó.
 
 Aceptar una solicitud **no** mueve al jugador: eso ocurre al pulsar *Pasar a la plantilla*, para no sacarlo de su equipo actual antes de que termine la temporada.
 

@@ -9,6 +9,6 @@ trap '[ -n "${KEEP_DB:-}" ] || dropdb "$db"' EXIT
 run() { PGOPTIONS="-c client_min_messages=warning" psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$1"; }
 run tests/00_supabase_stub.sql
 for f in migrations/*.sql; do run "$f" >/dev/null; done
-run migrations/0011_inscripciones.sql >/dev/null   # debe poder repetirse
-psql -X -q -t -d "$db" -f tests/inscripciones.sql 2>&1 | sed -n 's/.*NOTICE: *//p; /ERROR/p'
+for f in migrations/001[1-9]*.sql; do run "$f" >/dev/null; done   # deben poder repetirse
+psql -X -q -t -d "$db" -f tests/inscripciones.sql -f tests/documentos_avisos.sql 2>&1 | sed -n 's/.*NOTICE: *//p; /ERROR/p'
 test "${PIPESTATUS[0]}" -eq 0

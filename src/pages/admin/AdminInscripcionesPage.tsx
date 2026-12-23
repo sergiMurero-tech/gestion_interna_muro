@@ -5,15 +5,25 @@ import {
   jugadoresParecidos, normaliza, solicitudesRepetidas,
 } from '../../lib/inscripciones'
 import { downloadBlob } from '../../lib/pdf'
-import type { Equipo, EstadoInscripcion, Inscripcion, Jugador, Temporada } from '../../types/db'
+import { borrarArchivosDe, documentosQueFaltan, requeridosDe } from '../../lib/documentos'
+import type {
+  Aviso, DocumentoRequerido, Equipo, EstadoInscripcion, Inscripcion, InscripcionDocumento, Jugador, Temporada,
+} from '../../types/db'
 import Modal from '../../components/Modal'
 import Spinner from '../../components/Spinner'
+import DocumentosRevision from '../../components/admin/DocumentosRevision'
+import RequisitosEditor from '../../components/admin/RequisitosEditor'
 
 export default function AdminInscripcionesPage() {
   const [temporadas, setTemporadas] = useState<Temporada[]>([])
   const [lista, setLista] = useState<Inscripcion[]>([])
   const [equipos, setEquipos] = useState<Equipo[]>([])
   const [jugadores, setJugadores] = useState<Jugador[]>([])
+  const [requeridos, setRequeridos] = useState<DocumentoRequerido[]>([])
+  const [documentos, setDocumentos] = useState<InscripcionDocumento[]>([])
+  const [avisos, setAvisos] = useState<Aviso[]>([])
+  const [filtroDocs, setFiltroDocs] = useState('')
+  const [info, setInfo] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -24,19 +34,26 @@ export default function AdminInscripcionesPage() {
   const [editTemporada, setEditTemporada] = useState<Temporada | null | undefined>(undefined)
 
   const load = useCallback(async () => {
-    const [t, i, e, j] = await Promise.all([
+    const [t, i, e, j, r, d, a] = await Promise.all([
       supabase.from('temporadas').select('*').order('nombre', { ascending: false }),
       supabase.from('inscripciones').select('*').order('created_at', { ascending: false }),
       supabase.from('equipos').select('*').order('nombre'),
       supabase.from('jugadores').select('*').order('nombre_completo'),
+      supabase.from('documentos_requeridos').select('*').order('orden'),
+      supabase.from('inscripcion_documentos').select('*'),
+      supabase.from('avisos').select('*').neq('estado', 'enviado')
+        .gte('created_at', new Date(Date.now() - 14 * 86400_000).toISOString()),
     ])
-    const err = t.error ?? i.error ?? e.error ?? j.error
+    const err = t.error ?? i.error ?? e.error ?? j.error ?? r.error ?? d.error ?? a.error
     setError(err ? `No se han podido cargar las inscripciones: ${err.message}` : null)
     const ts = (t.data ?? []) as Temporada[]
     setTemporadas(ts)
     setLista((i.data ?? []) as Inscripcion[])
     setEquipos(e.data ?? [])
     setJugadores(j.data ?? [])
+    setRequeridos((r.data ?? []) as DocumentoRequerido[])
+    setDocumentos((d.data ?? []) as InscripcionDocumento[])
+    setAvisos((a.data ?? []) as Aviso[])
     setTemporadaId((id) => id || (ts.find((x) => x.abierta) ?? ts[0])?.id || '')
     setLoading(false)
   }, [])
@@ -47,9 +64,31 @@ export default function AdminInscripcionesPage() {
 
   const temporada = temporadas.find((t) => t.id === temporadaId)
   const deTemporada = useMemo(() => lista.filter((i) => i.temporada_id === temporadaId), [lista, temporadaId])
+  const faltan = (i: Inscripcion) => documentosQueFaltan(i, requeridos, documentos).length
+  const porRevisar = (i: Inscripcion) =>
+    documentos.filter((d) => d.inscripcion_id === i.id && d.estado === 'pendiente').length
+  // Más de una hora sin salir: el envío no está configurado o falla.
+  const hayRequisitos = requeridos.some((r) => r.temporada_id === temporadaId)
+  const atascados = avisos.filter(
+    (a) => a.estado === 'error' || a.estado === 'caducado' || Date.now() - new Date(a.created_at).getTime() > 3600_000,
+  )
+
+  async function recordar() {
+    setInfo(null)
+    if (!confirm('Se enviará un correo a las familias con documentos pendientes. ¿Continuar?')) return
+    const { data, error: err } = await supabase.rpc('recordar_documentos', { p_temporada: temporadaId })
+    if (err) return setError(err.message)
+    setInfo(
+      data ? `Recordatorios preparados: ${data}. Saldrán en unos minutos.`
+        : 'No hay nadie a quien avisar: no faltan documentos o ya se les avisó en los últimos 3 días.',
+    )
+    await load()
+  }
+
   const visibles = deTemporada.filter(
     (i) =>
       (!estado || i.estado === estado) &&
+      (!filtroDocs || (filtroDocs === 'faltan' ? faltan(i) > 0 : porRevisar(i) > 0)) &&
       normaliza(`${i.nombre} ${i.apellidos} ${i.contactos.map((c) => c.nombre).join(' ')}`).includes(normaliza(busca)),
   )
   const nombreEquipo = (id: string | null) => equipos.find((e) => e.id === id)?.nombre ?? ''
@@ -75,6 +114,9 @@ export default function AdminInscripcionesPage() {
               >
                 Exportar para Excel ({visibles.length})
               </button>
+              {hayRequisitos && (
+                <button className="btn-secondary" onClick={recordar}>Recordar documentos</button>
+              )}
               <button className="btn-secondary" onClick={() => setEditTemporada(temporada)}>Editar temporada</button>
             </>
           )}
@@ -83,6 +125,15 @@ export default function AdminInscripcionesPage() {
       </div>
 
       {error && <p role="alert" className="alert-error mb-4">{error}</p>}
+      {info && <p role="status" className="alert-ok mb-4">{info}</p>}
+      {atascados.length > 0 && (
+        <p className="alert-error mb-4">
+          {atascados.length === 1 ? 'Hay 1 correo que no ha salido' : `Hay ${atascados.length} correos que no han salido`}. Revisa la
+          configuración del envío. Mientras tanto, avisa a esas familias por otra vía:{' '}
+          {[...new Set(atascados.map((a) => lista.find((i) => i.id === a.inscripcion_id)).filter((i) => !!i).map((i) => `${i.nombre} ${i.apellidos}`))].slice(0, 5).join(', ')}
+          {new Set(atascados.map((a) => a.inscripcion_id)).size > 5 && '…'}
+        </p>
+      )}
 
       {!temporada ? (
         <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">Crea una temporada para empezar a recibir solicitudes.</div>
@@ -93,7 +144,7 @@ export default function AdminInscripcionesPage() {
               ? `La temporada ${temporada.nombre} está abierta. Enlace para las familias: ${window.location.origin}/inscripciones/familias`
               : `La temporada ${temporada.nombre} está cerrada: no se admiten solicitudes nuevas.`}
           </p>
-          <div className="mb-4 grid gap-2 sm:grid-cols-3">
+          <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <select aria-label="Temporada" className="input" value={temporadaId} onChange={(e) => setTemporadaId(e.target.value)}>
               {temporadas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
             </select>
@@ -102,6 +153,11 @@ export default function AdminInscripcionesPage() {
               {(Object.keys(ESTADOS) as EstadoInscripcion[]).map((k) => (
                 <option key={k} value={k}>{ESTADOS[k].label} ({deTemporada.filter((i) => i.estado === k).length})</option>
               ))}
+            </select>
+            <select aria-label="Documentos" className="input" value={filtroDocs} onChange={(e) => setFiltroDocs(e.target.value)}>
+              <option value="">Todos los documentos</option>
+              <option value="faltan">Con documentos pendientes ({deTemporada.filter((i) => faltan(i) > 0).length})</option>
+              <option value="revisar">Con documentos por revisar ({deTemporada.filter((i) => porRevisar(i) > 0).length})</option>
             </select>
             <input aria-label="Buscar" className="input" placeholder="Buscar jugador o contacto" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
@@ -120,6 +176,13 @@ export default function AdminInscripcionesPage() {
                         {i.equipo_id && ` · ${nombreEquipo(i.equipo_id)}`}
                         {i.jugador_id && ' · En plantilla'}
                       </span>
+                      {requeridosDe(i, requeridos).length > 0 && i.estado !== 'rechazada' && (
+                        <span className="block text-xs">
+                          {faltan(i) > 0 && <span className="text-amber-800 dark:text-amber-300">Faltan documentos: {faltan(i)}. </span>}
+                          {porRevisar(i) > 0 && <span className="text-sky-700 dark:text-sky-300">Por revisar: {porRevisar(i)}. </span>}
+                          {faltan(i) + porRevisar(i) === 0 && <span className="text-green-700 dark:text-green-300">Documentación completa</span>}
+                        </span>
+                      )}
                     </span>
                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${ESTADOS[i.estado].clase}`}>{ESTADOS[i.estado].label}</span>
                   </button>
@@ -137,6 +200,9 @@ export default function AdminInscripcionesPage() {
           temporada={temporada}
           equipos={equipos}
           parecidos={jugadoresParecidos(abierta, jugadores)}
+          requeridos={requeridos.filter((r) => r.temporada_id === abierta.temporada_id)}
+          documentos={documentos}
+          onDocs={load}
           repetidas={solicitudesRepetidas(abierta, lista).length}
           onClose={() => setAbierta(null)}
           onDone={async () => {
@@ -148,7 +214,10 @@ export default function AdminInscripcionesPage() {
       {editTemporada !== undefined && (
         <TemporadaModal
           temporada={editTemporada}
-          onClose={() => setEditTemporada(undefined)}
+          onClose={() => {
+            setEditTemporada(undefined)
+            load()
+          }}
           onDone={async (id) => {
             setEditTemporada(undefined)
             setTemporadaId(id)
@@ -169,11 +238,14 @@ function Dato({ t, children }: { t: string; children: React.ReactNode }) {
   )
 }
 
-function RevisionModal({ inscripcion: i, temporada, equipos, parecidos, repetidas, onClose, onDone }: {
+function RevisionModal({ inscripcion: i, temporada, equipos, parecidos, requeridos, documentos, onDocs, repetidas, onClose, onDone }: {
   inscripcion: Inscripcion
   temporada: Temporada
   equipos: Equipo[]
   parecidos: Jugador[]
+  requeridos: DocumentoRequerido[]
+  documentos: InscripcionDocumento[]
+  onDocs: () => Promise<void>
   repetidas: number
   onClose: () => void
   onDone: () => void
@@ -208,8 +280,13 @@ function RevisionModal({ inscripcion: i, temporada, equipos, parecidos, repetida
   }
 
   const borrar = () => {
-    if (!confirm('¿Eliminar esta solicitud y sus datos personales? No se puede deshacer.')) return
-    ejecutar(supabase.from('inscripciones').delete().eq('id', i.id))
+    if (!confirm('¿Eliminar esta solicitud, sus datos personales y sus documentos? No se puede deshacer.')) return
+    ejecutar(
+      borrarArchivosDe(i.id).then(
+        () => supabase.from('inscripciones').delete().eq('id', i.id),
+        (e: Error) => ({ error: e }),
+      ),
+    )
   }
 
   return (
@@ -244,6 +321,8 @@ function RevisionModal({ inscripcion: i, temporada, equipos, parecidos, repetida
           {i.comentarios && <div className="col-span-2"><Dato t="Comentarios"><span className="whitespace-pre-line">{i.comentarios}</span></Dato></div>}
         </dl>
 
+        <DocumentosRevision inscripcion={i} requeridos={requeridos} documentos={documentos} onChange={onDocs} />
+
         {i.jugador_id ? (
           <p className="alert-ok">Ya está en la plantilla. Los cambios de equipo se hacen desde Jugadores.</p>
         ) : (
@@ -265,7 +344,7 @@ function RevisionModal({ inscripcion: i, temporada, equipos, parecidos, repetida
               <span className="label">Mensaje para la familia</span>
               <textarea className="input" rows={3} value={mensaje} onChange={(e) => setMensaje(e.target.value)} />
             </label>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">La familia lo verá al entrar en el portal. Todavía no se envían avisos por correo.</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Al cambiar la decisión se avisa a la familia por correo. El mensaje lo leerá dentro del portal.</p>
           </div>
         )}
 
@@ -359,6 +438,7 @@ function TemporadaModal({ temporada, onClose, onDone }: {
           <input type="checkbox" checked={f.abierta} onChange={(e) => setF({ ...f, abierta: e.target.checked })} />
           Inscripciones abiertas
         </label>
+        {temporada ? <RequisitosEditor temporadaId={temporada.id} /> : <p>Guarda la temporada para elegir qué documentos pide.</p>}
         {error && <p role="alert" className="alert-error">{error}</p>}
       </div>
     </Modal>

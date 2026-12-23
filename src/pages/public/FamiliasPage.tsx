@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { ESTADOS, fechaEs } from '../../lib/inscripciones'
-import type { Inscripcion, Temporada } from '../../types/db'
+import { documentosQueFaltan } from '../../lib/documentos'
+import type { DocumentoRequerido, Inscripcion, InscripcionDocumento, Temporada } from '../../types/db'
 import Spinner from '../../components/Spinner'
+import DocumentosFamilia from '../../components/public/DocumentosFamilia'
 import InscripcionForm from '../../components/public/InscripcionForm'
 
 export default function FamiliasPage() {
@@ -101,6 +103,8 @@ function MisSolicitudes({ email }: { email: string }) {
   const { signOut } = useAuth()
   const [temporadas, setTemporadas] = useState<Temporada[]>([])
   const [lista, setLista] = useState<Inscripcion[]>([])
+  const [requeridos, setRequeridos] = useState<DocumentoRequerido[]>([])
+  const [documentos, setDocumentos] = useState<InscripcionDocumento[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [ok, setOk] = useState(false)
@@ -108,13 +112,17 @@ function MisSolicitudes({ email }: { email: string }) {
   const [editando, setEditando] = useState<Inscripcion | null | undefined>(undefined)
 
   const load = useCallback(async () => {
-    const [t, i] = await Promise.all([
+    const [t, i, r, d] = await Promise.all([
       supabase.from('temporadas').select('*'),
       supabase.from('inscripciones').select('*').order('created_at', { ascending: false }),
+      supabase.from('documentos_requeridos').select('*').order('orden'),
+      supabase.from('inscripcion_documentos').select('*'),
     ])
-    if (t.error || i.error) setError('No se han podido cargar tus solicitudes. Recarga la página.')
+    setError(t.error || i.error || r.error || d.error ? 'No se han podido cargar todos los datos. Recarga la página.' : null)
     setTemporadas((t.data ?? []) as Temporada[])
     setLista((i.data ?? []) as Inscripcion[])
+    setRequeridos((r.data ?? []) as DocumentoRequerido[])
+    setDocumentos((d.data ?? []) as InscripcionDocumento[])
     setLoading(false)
   }, [])
 
@@ -161,7 +169,13 @@ function MisSolicitudes({ email }: { email: string }) {
         )}
       </div>
 
-      {ok && <p className="alert-ok mb-4">Solicitud enviada. Entra aquí con tu correo para ver la respuesta del club.</p>}
+      {ok && (
+        <p className="alert-ok mb-4">
+          Solicitud enviada. {lista.some((i) => i.estado === 'enviada' && documentosQueFaltan(i, requeridos, documentos).length > 0)
+            ? 'Ahora sube los documentos que faltan, más abajo.'
+            : 'Entra aquí con tu correo para ver la respuesta del club.'}
+        </p>
+      )}
       {error && <p role="alert" className="alert-error mb-4">{error}</p>}
       {!abierta && <p className="alert-info mb-4">Ahora mismo no hay inscripciones abiertas.</p>}
 
@@ -195,6 +209,7 @@ function MisSolicitudes({ email }: { email: string }) {
                   {i.estado === 'correccion' ? 'Corregir datos' : 'Modificar datos'}
                 </button>
               )}
+              <DocumentosFamilia inscripcion={i} requeridos={requeridos} documentos={documentos} onChange={load} />
             </li>
           ))}
         </ul>

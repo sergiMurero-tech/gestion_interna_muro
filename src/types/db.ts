@@ -177,6 +177,37 @@ export interface Inscripcion {
   updated_at: string
 }
 
+export interface DocumentoRequerido {
+  id: string
+  temporada_id: string
+  nombre: string
+  ayuda: string
+  obligatorio: boolean
+  solo_menores: boolean
+  orden: number
+  created_at: string
+}
+
+export interface InscripcionDocumento {
+  id: string
+  inscripcion_id: string
+  requerido_id: string
+  path: string | null
+  nombre_archivo: string
+  estado: 'pendiente' | 'valido' | 'rechazado'
+  motivo: string
+  updated_at: string
+}
+
+export interface Aviso {
+  id: string
+  inscripcion_id: string
+  tipo: string
+  estado: 'pendiente' | 'enviando' | 'enviado' | 'error' | 'caducado'
+  error: string
+  created_at: string
+}
+
 export interface Licencia {
   id: string
   jugador_id: string
