@@ -13,6 +13,7 @@ import AdminTeamsPage from './pages/admin/AdminTeamsPage'
 import AdminPlayersPage from './pages/admin/AdminPlayersPage'
 import AdminLicensesPage from './pages/admin/AdminLicensesPage'
 import AdminCoachesPage from './pages/admin/AdminCoachesPage'
+import AdminInscripcionesPage from './pages/admin/AdminInscripcionesPage'
 import HistoryPage from './pages/admin/HistoryPage'
 
 // Gestión web (CMS)
@@ -37,6 +38,7 @@ import ContactoPage from './pages/public/ContactoPage'
 import AreaDeportivaPage from './pages/public/AreaDeportivaPage'
 import PublicTeamPage from './pages/public/PublicTeamPage'
 import InscripcionesRedirect from './pages/public/InscripcionesRedirect'
+import FamiliasPage from './pages/public/FamiliasPage'
 
 export default function App() {
   return (
@@ -55,6 +57,7 @@ export default function App() {
         <Route path="area-deportiva" element={<AreaDeportivaPage />} />
         <Route path="area-deportiva/:teamId" element={<PublicTeamPage />} />
         <Route path="inscripciones" element={<InscripcionesRedirect />} />
+        <Route path="inscripciones/familias" element={<FamiliasPage />} />
         <Route path="p/:slug" element={<CmsPage />} />
       </Route>
 
@@ -77,6 +80,7 @@ export default function App() {
         <Route path="admin" element={<AdminRoute><DashboardPage /></AdminRoute>} />
         <Route path="admin/equipos" element={<AdminRoute><AdminTeamsPage /></AdminRoute>} />
         <Route path="admin/jugadores" element={<AdminRoute><AdminPlayersPage /></AdminRoute>} />
+        <Route path="admin/inscripciones" element={<AdminRoute><AdminInscripcionesPage /></AdminRoute>} />
         <Route path="admin/licencias" element={<AdminRoute><AdminLicensesPage /></AdminRoute>} />
         <Route path="admin/entrenadores" element={<AdminRoute><AdminCoachesPage /></AdminRoute>} />
         <Route path="admin/historial" element={<AdminRoute><HistoryPage /></AdminRoute>} />

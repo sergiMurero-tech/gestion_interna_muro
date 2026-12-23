@@ -18,6 +18,8 @@ interface AuthValue {
   isAdmin: boolean
   signInWithDni: (dni: string) => Promise<{ error: string | null }>
   signInWithEmail: (email: string, password: string) => Promise<{ error: string | null }>
+  sendEmailCode: (email: string) => Promise<{ error: string | null }>
+  verifyEmailCode: (email: string, code: string) => Promise<{ error: string | null }>
   createCoach: (dni: string, nombre: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
@@ -73,6 +75,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         return { error: error ? translateAuthError(error.message) : null }
       },
+      // Acceso de las familias: enlace + código al correo, sin contraseña.
+      sendEmailCode: async (email) => {
+        const { error } = await supabase.auth.signInWithOtp({
+          email,
+          options: { emailRedirectTo: `${window.location.origin}/inscripciones/familias` },
+        })
+        return { error: error ? translateOtpError(error.message) : null }
+      },
+      verifyEmailCode: async (email, code) => {
+        const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
+        return { error: error ? translateOtpError(error.message) : null }
+      },
       // El admin crea la cuenta del entrenador con un cliente aislado para no
       // perder su propia sesión. El trigger de la BD crea el perfil asociado.
       createCoach: async (dni, nombre) => {
@@ -106,6 +120,12 @@ function translateAuthError(msg: string): string {
   if (/user already registered/i.test(msg)) return 'Ya existe un entrenador con ese DNI.'
   if (/password should be at least/i.test(msg)) return 'El DNI no es válido (mínimo 6 caracteres).'
   return msg
+}
+
+function translateOtpError(msg: string): string {
+  if (/expired|invalid/i.test(msg)) return 'El código no es válido o ha caducado. Pide uno nuevo.'
+  if (/rate limit|security purposes/i.test(msg)) return 'Has pedido varios correos seguidos. Espera un minuto y vuelve a intentarlo.'
+  return 'No se ha podido completar el acceso. Inténtalo de nuevo o contacta con el club.'
 }
 
 function translateDniError(msg: string): string {

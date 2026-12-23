@@ -27,7 +27,7 @@ export default function AdminCoachesPage() {
 
   async function load() {
     const [{ data: p }, { data: t }, { data: a }] = await Promise.all([
-      supabase.from('profiles').select('*').order('nombre'),
+      supabase.from('profiles').select('*').neq('rol', 'familia').order('nombre'),
       supabase.from('equipos').select('*').order('nombre'),
       supabase.from('entrenador_equipos').select('*'),
     ])

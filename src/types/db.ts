@@ -1,4 +1,4 @@
-export type Rol = 'admin' | 'entrenador' | 'coordinador'
+export type Rol = 'admin' | 'entrenador' | 'coordinador' | 'familia'
 
 export interface Profile {
   id: string
@@ -30,6 +30,7 @@ export interface Jugador {
   activo: boolean
   foto_url: string | null
   dorsal: number | null
+  publicar_web: boolean
   created_at: string
 }
 
@@ -127,8 +128,53 @@ export interface EstadioInfo {
 export interface SiteConfig {
   id: number
   inscripciones_url: string
+  inscripciones_propias?: boolean
   contacto: ContactoInfo
   estadio: EstadioInfo
+}
+
+export interface Temporada {
+  id: string
+  nombre: string
+  abierta: boolean
+  texto_privacidad: string
+  texto_imagen: string
+  created_at: string
+}
+
+export type EstadoInscripcion = 'enviada' | 'correccion' | 'espera' | 'aceptada' | 'rechazada'
+
+export interface ContactoFamiliar {
+  nombre: string
+  relacion: string
+  documento: string
+  telefono: string
+  email: string
+}
+
+export interface Inscripcion {
+  id: string
+  temporada_id: string
+  usuario_id: string | null
+  estado: EstadoInscripcion
+  nombre: string
+  apellidos: string
+  fecha_nacimiento: string
+  documento: string
+  direccion: string
+  codigo_postal: string
+  localidad: string
+  contactos: ContactoFamiliar[]
+  comentarios: string
+  mensaje_club: string
+  equipo_id: string | null
+  jugador_id: string | null
+  privacidad_at: string
+  privacidad_texto: string
+  autoriza_imagen: boolean
+  imagen_texto: string
+  created_at: string
+  updated_at: string
 }
 
 export interface Licencia {

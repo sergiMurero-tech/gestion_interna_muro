@@ -17,6 +17,9 @@ Stack: React + TypeScript + Vite + Tailwind · Supabase (Auth, PostgreSQL, Stora
    - `0003_storage.sql` — bucket privado `licencias` y sus permisos.
    - `0004_seed_teams.sql` — *(opcional)* equipos de ejemplo del club.
    - `0006_coach_dni.sql` — acceso de entrenadores por DNI.
+   - `0007_role_coordinador.sql` — rol coordinador.
+   - `0008` a `0010` — web pública, permisos y menú.
+   - `0011_inscripciones.sql` — portal de inscripciones (ver sección 5).
 2. **Desactiva la confirmación por email:** *Authentication → Providers → Email →* **Confirm email = OFF**. (Los entrenadores usan emails internos sintéticos que no reciben correo.)
 3. **Crea tu usuario administrador** en *Authentication → Users → Add user* con tu email y contraseña reales (los que usarás en “Acceso administrador”).
 4. Ejecuta `0005_make_admin.sql` (ajusta el email) para convertir esa cuenta en administrador.
@@ -53,6 +56,25 @@ npm run dev
 1. Entra en [vercel.com](https://vercel.com) con tu cuenta de GitHub e **importa este repositorio** (una sola vez).
 2. En *Settings → Environment Variables* añade `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
 3. Cada `git push` desplegará automáticamente (Preview en ramas, Production en la rama principal). Vite y `vercel.json` ya están configurados.
+
+## 5. Inscripciones
+
+Las familias entran en `/inscripciones/familias` con su correo (enlace o código, sin contraseña) y envían la solicitud. El administrador la revisa en *Gestión → Inscripciones*.
+
+Puesta en marcha, en este orden:
+
+1. Haz una copia de seguridad y ejecuta `0011_inscripciones.sql` **antes** de publicar esta versión.
+2. *Authentication → SMTP*: configura un servicio de correo propio. El que trae Supabase es solo para pruebas y no sirve para escribir a las familias.
+3. *Authentication → URL Configuration → Redirect URLs*: añade `https://<dominio>/inscripciones/familias`.
+4. *Authentication → Email Templates → Magic Link*: traduce el correo e incluye el enlace `{{ .ConfirmationURL }}` y el código `{{ .Token }}`.
+5. Crea la temporada con los textos legales validados por el club. No se puede abrir mientras queden `[huecos]`.
+6. Prueba con un equipo pasando el enlace directo. Cuando funcione, activa el portal en *Gestión Web → Configuración*; hasta entonces, el menú *Inscripciones* sigue llevando a la URL externa.
+
+Aceptar una solicitud **no** mueve al jugador: eso ocurre al pulsar *Pasar a la plantilla*, para no sacarlo de su equipo actual antes de que termine la temporada.
+
+Seguridad: solo los administradores y la propia familia pueden leer una solicitud. La familia debe haber entrado con el enlace o código de su correo; una sesión con contraseña no sirve. Los jugadores dados de alta por esta vía solo aparecen en la web si la familia autorizó la publicación.
+
+Pruebas de permisos en un PostgreSQL local (nunca en el proyecto real): `supabase/tests/run.sh`.
 
 ---
 

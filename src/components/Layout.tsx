@@ -7,6 +7,7 @@ const ROL_LABEL: Record<Rol, string> = {
   admin: 'Admin',
   coordinador: 'Coordinador',
   entrenador: 'Entrenador',
+  familia: 'Familia',
 }
 
 export default function Layout() {
@@ -20,6 +21,7 @@ export default function Layout() {
           { to: '/gestion/admin', label: 'Panel', end: true },
           { to: '/gestion/admin/equipos', label: 'Equipos', end: false },
           { to: '/gestion/admin/jugadores', label: 'Jugadores', end: false },
+          { to: '/gestion/admin/inscripciones', label: 'Inscripciones', end: false },
           { to: '/gestion/admin/licencias', label: 'Licencias', end: false },
           { to: '/gestion/admin/entrenadores', label: 'Entrenadores', end: false },
           { to: '/gestion/admin/historial', label: 'Historial', end: false },
