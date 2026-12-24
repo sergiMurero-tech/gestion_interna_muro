@@ -3,9 +3,15 @@ import { fechaEs } from '../../lib/inscripciones'
 import type { Recibo } from '../../types/db'
 
 /** Lo que tiene que pagar la familia por una solicitud. Solo informa: el club anota los cobros. */
-export default function CuotasFamilia({ recibos, instrucciones }: { recibos: Recibo[]; instrucciones: string }) {
+export default function CuotasFamilia({ recibos, instrucciones, becado }: { recibos: Recibo[]; instrucciones: string; becado: boolean }) {
   const lista = recibos.filter((r) => r.estado !== 'anulado')
-  if (lista.length === 0) return null
+  if (lista.length === 0) {
+    return becado ? (
+      <p className="mt-4 border-t border-zinc-200 pt-4 text-sm dark:border-zinc-800">
+        <strong>Pagos:</strong> esta temporada no tienes que pagar cuota.
+      </p>
+    ) : null
+  }
   const pendientes = lista.filter((r) => r.estado === 'pendiente')
 
   return (

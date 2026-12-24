@@ -169,6 +169,8 @@ export interface Inscripcion {
   mensaje_club: string
   equipo_id: string | null
   jugador_id: string | null
+  /** null = cuota normal · 0 = becado · otro importe = cuota reducida */
+  cuota_especial: number | null
   privacidad_at: string
   privacidad_texto: string
   autoriza_imagen: boolean

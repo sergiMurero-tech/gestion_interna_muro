@@ -34,7 +34,7 @@ export default function AdminCuotasPage() {
   const [info, setInfo] = useState<string | null>(null)
   const [estado, setEstado] = useState<EstadoCobro | ''>('')
   const [busca, setBusca] = useState('')
-  const [modal, setModal] = useState<'config' | 'suelto' | Recibo | null>(null)
+  const [modal, setModal] = useState<'config' | 'suelto' | 'especial' | Recibo | null>(null)
 
   useEffect(() => {
     ;(async () => {
@@ -81,7 +81,8 @@ export default function AdminCuotasPage() {
   const temporada = temporadas.find((t) => t.id === temporadaId)
   const conRecibo = new Set(recibos.filter((r) => r.estado !== 'anulado').map((r) => r.inscripcion_id))
   const aceptadas = solicitudes.filter((i) => i.estado === 'aceptada')
-  const sinRecibo = aceptadas.filter((i) => !conRecibo.has(i.id))
+  const sinRecibo = aceptadas.filter((i) => !conRecibo.has(i.id) && i.cuota_especial !== 0)
+  const especiales = solicitudes.filter((i) => i.cuota_especial !== null && i.estado !== 'rechazada')
   const de = (e: EstadoCobro) => recibos.filter((r) => estadoCobro(r) === e)
   const visibles = recibos.filter((r) => {
     const i = porId.get(r.inscripcion_id)
@@ -137,6 +138,9 @@ export default function AdminCuotasPage() {
             </button>
             {de('vencido').length > 0 && <button className="btn-secondary" disabled={busy} onClick={recordar}>Recordar pagos</button>}
             <button className="btn-secondary" disabled={aceptadas.length === 0} onClick={() => setModal('suelto')}>+ Recibo suelto</button>
+            <button className="btn-secondary" disabled={solicitudes.length === 0} onClick={() => setModal('especial')}>
+              Becas y reducciones{especiales.length > 0 && ` (${especiales.length})`}
+            </button>
             <button className="btn-secondary" onClick={() => setModal('config')}>Configurar</button>
           </div>
         )}
@@ -162,7 +166,7 @@ export default function AdminCuotasPage() {
             <p className="alert-info mb-4">Pulsa «Configurar» para indicar las cuotas, los plazos y cómo se paga.</p>
           ) : sinRecibo.length > 0 && (
             <div className="alert-info mb-4 flex flex-wrap items-center justify-between gap-2">
-              <span>Solicitudes aceptadas sin recibos: {sinRecibo.length}. Asigna antes el equipo: la cuota depende de su categoría.</span>
+              <span>Solicitudes aceptadas sin recibos: {sinRecibo.length}. Asigna antes el equipo: la cuota depende de su categoría. Marca también antes las becas y reducciones.</span>
               <button className="btn-primary" disabled={busy} onClick={generar}>Generar recibos</button>
             </div>
           )}
@@ -216,6 +220,9 @@ export default function AdminCuotasPage() {
 
       {modal === 'config' && (
         <ConfigModal temporada={temporada?.nombre ?? ''} categorias={categorias} temporadaId={temporadaId} config={config} hayRecibos={conRecibo.size > 0} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />
+      )}
+      {modal === 'especial' && (
+        <EspecialModal solicitudes={solicitudes.filter((i) => i.estado !== 'rechazada')} onClose={() => setModal(null)} onChange={load} />
       )}
       {modal === 'suelto' && (
         <SueltoModal aceptadas={aceptadas} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />
@@ -282,6 +289,67 @@ function PagoModal({ recibo: r, nombre, onClose, onDone }: ModalProps & { recibo
           <input type="date" className="input" max={hoyIso()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
         </label>
         {error && <p role="alert" className="alert-error">{error}</p>}
+      </div>
+    </Modal>
+  )
+}
+
+function EspecialModal({ solicitudes, onClose, onChange }: { solicitudes: Inscripcion[]; onClose: () => void; onChange: () => Promise<void> }) {
+  const [f, setF] = useState({ id: '', tipo: 'beca', importe: '' })
+  const { busy, error, guardar } = useGuardar(async () => {
+    setF({ id: '', tipo: 'beca', importe: '' })
+    await onChange()
+  })
+  const orden = [...solicitudes].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const marcados = orden.filter((i) => i.cuota_especial !== null)
+  const fijar = (id: string, importe: number | null) => guardar(supabase.rpc('fijar_cuota', { p_inscripcion: id, p_importe: importe }))
+
+  return (
+    <Modal open title="Becas y cuotas reducidas" onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Cerrar</button>}>
+      <div className="space-y-4 text-sm">
+        <p className="text-zinc-600 dark:text-zinc-300">
+          Solo lo ven los administradores y la propia familia. Si ya tenía recibos pendientes, se anulan y hay que generarlos de nuevo.
+        </p>
+        <label className="block">
+          <span className="label">Jugador</span>
+          <select className="input" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })}>
+            <option value="">Elige…</option>
+            {orden.filter((i) => i.cuota_especial === null).map((i) => <option key={i.id} value={i.id}>{i.nombre} {i.apellidos}</option>)}
+          </select>
+        </label>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="block flex-1 basis-40">
+            <span className="label">Tipo</span>
+            <select className="input" value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>
+              <option value="beca">Becado: no paga</option>
+              <option value="reducida">Cuota reducida</option>
+            </select>
+          </label>
+          {f.tipo === 'reducida' && (
+            <label className="block">
+              <span className="label">Total del año (€)</span>
+              <input type="number" min="0.01" step="0.01" className="input !w-32" value={f.importe} onChange={(e) => setF({ ...f, importe: e.target.value })} />
+            </label>
+          )}
+          <button
+            className="btn-primary"
+            disabled={busy || !f.id || (f.tipo === 'reducida' && !(Number(f.importe) > 0))}
+            onClick={() => fijar(f.id, f.tipo === 'beca' ? 0 : Number(f.importe))}
+          >
+            Añadir
+          </button>
+        </div>
+        {error && <p role="alert" className="alert-error">{error}</p>}
+        {marcados.length > 0 && (
+          <ul className="divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+            {marcados.map((i) => (
+              <li key={i.id} className="flex items-center justify-between gap-2 py-2.5">
+                <span><strong>{i.nombre} {i.apellidos}</strong> · {i.cuota_especial === 0 ? 'Becado' : `${euros(i.cuota_especial ?? 0)} al año`}</span>
+                <button className="btn-secondary !px-2.5 !py-1.5 text-xs" disabled={busy} onClick={() => fijar(i.id, null)}>Cuota normal</button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </Modal>
   )

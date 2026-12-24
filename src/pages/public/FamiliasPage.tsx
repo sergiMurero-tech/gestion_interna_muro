@@ -237,6 +237,7 @@ function MisSolicitudes({ email }: { email: string }) {
                 </button>
               )}
               <CuotasFamilia
+                becado={i.estado === 'aceptada' && i.cuota_especial === 0}
                 recibos={recibos.filter((r) => r.inscripcion_id === i.id)}
                 instrucciones={pagos.find((p) => p.temporada_id === i.temporada_id)?.instrucciones ?? ''}
               />

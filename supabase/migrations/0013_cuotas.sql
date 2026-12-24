@@ -15,6 +15,10 @@ create table if not exists public.temporada_pagos (
   updated_at         timestamptz not null default now()
 );
 
+-- Cuota acordada con una familia: vacía = la normal, 0 = becado, otro importe = reducida.
+-- Solo la ven la familia y los administradores. No se guarda el motivo.
+alter table public.inscripciones add column if not exists cuota_especial numeric(8,2) check (cuota_especial >= 0);
+
 -- ---------- 2) Recibos ----------
 create table if not exists public.recibos (
   id              uuid primary key default gen_random_uuid(),
@@ -95,6 +99,7 @@ declare
   v_desc   boolean;
   n_ok     integer := 0;
   n_sin    integer := 0;
+  n_beca   integer := 0;
 begin
   if not public.is_admin() then raise exception 'Solo un administrador puede hacer esto.'; end if;
   -- El bloqueo evita recibos dobles si dos administradores pulsan a la vez.
@@ -121,12 +126,15 @@ begin
     order by s.created_at, s.id
     for update of s
   loop
+    if i.cuota_especial = 0 then n_beca := n_beca + 1; continue; end if;
     select (x ->> 'importe')::numeric into v_base from jsonb_array_elements(c.cuotas) x
       where public.clave_categoria(x ->> 'categoria') in (public.clave_categoria(i.cat), '')
       order by public.clave_categoria(x ->> 'categoria') = '' limit 1;
-    if not found then n_sin := n_sin + 1; continue; end if;
+    v_base := coalesce(i.cuota_especial, v_base);
+    if v_base is null then n_sin := n_sin + 1; continue; end if;
 
-    v_desc := c.descuento_hermano > 0 and i.usuario_id is not null and exists (
+    -- El descuento no se suma a una cuota ya reducida.
+    v_desc := c.descuento_hermano > 0 and i.cuota_especial is null and i.usuario_id is not null and exists (
       select 1 from public.recibos r join public.inscripciones h on h.id = r.inscripcion_id
       where h.usuario_id = i.usuario_id and h.id <> i.id and h.temporada_id = p_temporada and r.estado <> 'anulado');
     v_total := round(case when v_desc then v_base * (100 - c.descuento_hermano) / 100 else v_base end, 2);
@@ -148,7 +156,32 @@ begin
       on conflict (inscripcion_id, tipo) where estado = 'pendiente' do nothing;
     n_ok := n_ok + 1;
   end loop;
-  return jsonb_build_object('generadas', n_ok, 'sin_cuota', n_sin);
+  return jsonb_build_object('generadas', n_ok, 'sin_cuota', n_sin, 'becados', n_beca);
+end;
+$$;
+
+-- Beca (0), cuota reducida (importe) o cuota normal (vacío).
+-- Anula los recibos pendientes para que se vuelvan a generar con el importe nuevo.
+create or replace function public.fijar_cuota(p_inscripcion uuid, p_importe numeric)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare ins public.inscripciones;
+begin
+  if not public.is_admin() then raise exception 'Solo un administrador puede hacer esto.'; end if;
+  select * into ins from public.inscripciones where id = p_inscripcion for update;
+  if not found then raise exception 'Solicitud no encontrada.'; end if;
+  if p_importe < 0 then raise exception 'El importe no puede ser negativo.'; end if;
+  if p_importe is distinct from 0 and exists (
+    select 1 from public.recibos where inscripcion_id = ins.id and estado = 'pagado'
+  ) then
+    raise exception 'Ya ha pagado algún recibo. Anula los pendientes y crea un recibo suelto con lo que falte.';
+  end if;
+  update public.inscripciones set cuota_especial = round(p_importe, 2) where id = ins.id;
+  update public.recibos set estado = 'anulado', updated_at = clock_timestamp()
+    where inscripcion_id = ins.id and estado = 'pendiente';
+  delete from public.avisos where inscripcion_id = ins.id and estado = 'pendiente' and tipo in ('cuotas', 'cuota_vencida');
 end;
 $$;
 
@@ -263,10 +296,12 @@ create trigger inscripciones_proteger_cobros before delete on public.inscripcion
   for each row execute function public.proteger_cobros();
 
 revoke execute on function public.generar_recibos(uuid) from public, anon;
+revoke execute on function public.fijar_cuota(uuid, numeric) from public, anon;
 revoke execute on function public.crear_recibo(uuid, text, numeric, date) from public, anon;
 revoke execute on function public.cambiar_recibo(uuid, timestamptz, text, text, date) from public, anon;
 revoke execute on function public.recordar_cuotas(uuid) from public, anon;
 grant execute on function public.generar_recibos(uuid) to authenticated;
+grant execute on function public.fijar_cuota(uuid, numeric) to authenticated;
 grant execute on function public.crear_recibo(uuid, text, numeric, date) to authenticated;
 grant execute on function public.cambiar_recibo(uuid, timestamptz, text, text, date) to authenticated;
 grant execute on function public.recordar_cuotas(uuid) to authenticated;

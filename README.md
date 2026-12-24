@@ -93,6 +93,7 @@ En *Gestión → Cuotas → Configurar* se indican la cuota de cada categoría, 
 
 La app **no cobra**: la familia ve los importes, las fechas y las instrucciones, y el club marca cada recibo como pagado. El pago con tarjeta o Bizum dentro de la web requiere contratar un TPV y no está hecho. Los recibos son un control interno, no facturas.
 
+- Becas y reducciones: se marcan por jugador y temporada en *Becas y reducciones*. Al becado no se le crean recibos; con cuota reducida se reparte el importe acordado entre los plazos. No se guarda el motivo y los entrenadores no lo ven. No pasan solas a la temporada siguiente.
 - Hermanos: cuentan los inscritos con el mismo correo. Si cada progenitor inscribe a uno, hay que ajustarlo a mano (anular y crear un recibo suelto).
 - Si una solicitud deja de estar aceptada, se anulan sus recibos pendientes y se conservan los pagados.
 - Una solicitud con pagos anotados no se puede eliminar.
