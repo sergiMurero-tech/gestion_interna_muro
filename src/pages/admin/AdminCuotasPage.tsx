@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import {
-  CATEGORIAS, ESTADOS_COBRO, METODOS, estadoCobro, euros, hoyIso, recibosCsv, referencia, suma, type EstadoCobro,
+  CATEGORIAS, CUOTAS_HABITUALES, ESTADOS_COBRO, METODOS, estadoCobro, euros, hoyIso, plazosHabituales, recibosCsv, referencia, suma, type EstadoCobro,
 } from '../../lib/cuotas'
 import { fechaEs, normaliza } from '../../lib/inscripciones'
 import { downloadBlob } from '../../lib/pdf'
@@ -104,7 +104,7 @@ export default function AdminCuotasPage() {
     if (!confirm(`Se crearán los recibos de ${sinRecibo.length} solicitudes aceptadas y se avisará a las familias por correo. ¿Continuar?`)) return
     rpc('generar_recibos', { p_temporada: temporadaId }, (d) => {
       const { generadas, sin_cuota } = d as { generadas: number; sin_cuota: number }
-      return `Solicitudes con recibos nuevos: ${generadas}.${sin_cuota ? ` Sin cuota para su categoría: ${sin_cuota}. Añádela en Configurar.` : ''}`
+      return `Solicitudes con recibos nuevos: ${generadas}.${sin_cuota ? ` Sin cuota para su categoría: ${sin_cuota}. Si les toca pagar, añádela en Configurar.` : ''}`
     })
   }
   const recordar = () => {
@@ -215,7 +215,7 @@ export default function AdminCuotasPage() {
       )}
 
       {modal === 'config' && (
-        <ConfigModal categorias={categorias} temporadaId={temporadaId} config={config} hayRecibos={conRecibo.size > 0} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />
+        <ConfigModal temporada={temporada?.nombre ?? ''} categorias={categorias} temporadaId={temporadaId} config={config} hayRecibos={conRecibo.size > 0} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />
       )}
       {modal === 'suelto' && (
         <SueltoModal aceptadas={aceptadas} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />
@@ -337,7 +337,8 @@ function SueltoModal({ aceptadas, onClose, onDone }: ModalProps & { aceptadas: I
   )
 }
 
-function ConfigModal({ categorias, temporadaId, config, hayRecibos, onClose, onDone }: ModalProps & {
+function ConfigModal({ temporada, categorias, temporadaId, config, hayRecibos, onClose, onDone }: ModalProps & {
+  temporada: string
   categorias: string[]
   temporadaId: string
   config: TemporadaPagos | null
@@ -345,10 +346,10 @@ function ConfigModal({ categorias, temporadaId, config, hayRecibos, onClose, onD
 }) {
   // Se editan como texto para poder dejar un campo vacío mientras se escribe.
   const [cuotas, setCuotas] = useState(
-    config?.cuotas.map((c) => ({ categoria: c.categoria, importe: String(c.importe) })) ?? [{ categoria: '', importe: '' }],
+    (config?.cuotas ?? CUOTAS_HABITUALES).map((c) => ({ categoria: c.categoria, importe: String(c.importe) })),
   )
   const [plazos, setPlazos] = useState(
-    config?.plazos.map((p) => ({ ...p, porcentaje: String(p.porcentaje) })) ?? [{ nombre: 'Cuota', porcentaje: '100', vence: '' }],
+    (config?.plazos ?? plazosHabituales(temporada)).map((p) => ({ ...p, porcentaje: String(p.porcentaje) })),
   )
   const [descuento, setDescuento] = useState(String(config?.descuento_hermano ?? 0))
   const [instrucciones, setInstrucciones] = useState(config?.instrucciones ?? '')
@@ -387,6 +388,7 @@ function ConfigModal({ categorias, temporadaId, config, hayRecibos, onClose, onD
       }
     >
       <div className="space-y-5 text-sm">
+        {!config && <p className="alert-info">Hemos puesto las cuotas y fechas habituales del club. Revísalas y guarda.</p>}
         {hayRecibos && <p className="alert-info">Los recibos ya creados no cambian. Lo que guardes se aplicará a los siguientes.</p>}
         <section className="space-y-2">
           <p className="label">Cuota de la temporada por categoría</p>

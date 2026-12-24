@@ -1,7 +1,18 @@
 import { csv, fechaEs } from './inscripciones'
-import type { Inscripcion, Recibo } from '../types/db'
+import type { CuotaCategoria, Inscripcion, Plazo, Recibo } from '../types/db'
 
 export const CATEGORIAS = ['Querubín', 'Prebenjamín', 'Benjamín', 'Alevín', 'Infantil', 'Cadete', 'Juvenil', 'Amateur']
+/** Punto de partida al configurar una temporada. F8: 300 €, F11: 350 €. Amateur no paga cuota. */
+export const CUOTAS_HABITUALES: CuotaCategoria[] = [
+  ...['Querubín', 'Prebenjamín', 'Benjamín', 'Alevín'].map((categoria) => ({ categoria, importe: 300 })),
+  ...['Infantil', 'Cadete', 'Juvenil'].map((categoria) => ({ categoria, importe: 350 })),
+]
+/** Dos pagos iguales: 15 de septiembre y 15 de diciembre del año en que empieza la temporada. */
+export const plazosHabituales = (temporada: string): Plazo[] => [
+  { nombre: 'Primer pago', porcentaje: 50, vence: `${temporada.slice(0, 4)}-09-15` },
+  { nombre: 'Segundo pago', porcentaje: 50, vence: `${temporada.slice(0, 4)}-12-15` },
+]
+
 export const METODOS: Record<string, string> = {
   transferencia: 'Transferencia', bizum: 'Bizum', efectivo: 'Efectivo', tarjeta: 'Tarjeta', otro: 'Otro',
 }
