@@ -35,10 +35,10 @@ export default function PublicLayout() {
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-40 border-b-4 border-gold bg-black text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4">
           <Link to="/" className="flex items-center gap-2.5">
             <img src="/club-crest.png" alt={t('Escudo Muro CF')} className="h-10 w-10 object-contain" />
-            <span className="text-lg font-extrabold uppercase tracking-wide">Muro CF</span>
+            <span className="whitespace-nowrap text-lg font-extrabold uppercase tracking-wide">Muro CF</span>
           </Link>
 
           {/* Menú escritorio */}
@@ -48,7 +48,7 @@ export default function PublicLayout() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <SelectorIdioma />
             <ThemeToggle tr={tr} />
             <Link to="/acceso" className="btn-primary hidden sm:inline-flex">

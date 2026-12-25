@@ -4,7 +4,7 @@ import { IDIOMAS, cambiarIdioma, useIdioma, type Idioma } from '../../lib/idioma
 export default function SelectorIdioma() {
   const { lang, t } = useIdioma()
   return (
-    <label className="relative rounded-md bg-white/10 px-2.5 py-2 text-sm font-semibold leading-none focus-within:ring-2 focus-within:ring-gold hover:bg-white/20">
+    <label className="relative whitespace-nowrap rounded-md bg-white/10 px-2.5 py-2 text-sm font-semibold leading-none focus-within:ring-2 focus-within:ring-gold hover:bg-white/20">
       <span aria-hidden="true" className="uppercase">{lang} <span className="text-xs text-gold">▾</span></span>
       <select
         aria-label={t('Idioma')}
