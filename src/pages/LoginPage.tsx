@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import Emblema from '../components/public/Emblema'
 import { useAuth } from '../context/AuthContext'
 
 export default function LoginPage() {
@@ -26,22 +27,25 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-gradient-to-b from-black to-zinc-900 p-4">
-      <div className="card w-full max-w-sm overflow-hidden p-6">
-        <div className="-mx-6 -mt-6 mb-6 border-b-4 border-gold bg-black px-6 pb-5 pt-6 text-center">
-          <img src="/club-crest.png" alt="Escudo Muro CF" className="mx-auto mb-3 h-20 w-20 object-contain" />
-          <h1 className="text-xl font-bold text-white">Gestión Interna Muro CF</h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            {mode === 'dni' ? 'Accede con tu DNI' : 'Acceso administrador'}
-          </p>
-        </div>
+    <div className="grid min-h-full lg:grid-cols-2">
+      <div className="relative isolate hidden overflow-hidden bg-zinc-950 lg:block">
+        <Emblema className="absolute left-1/2 top-1/2 w-[58rem] max-w-none -translate-x-[42%] -translate-y-1/2" />
+      </div>
+      <div className="flex flex-col items-center justify-center px-5 py-10">
+      <div className="w-full max-w-sm">
+        <Link to="/" className="mb-8 inline-block"><img src="/club-crest.png" alt="Muro CF, ir a la web" className="h-24 w-24 object-contain" /></Link>
+        <h1 className="text-4xl font-black">Gestión del club</h1>
+        <p className="mb-7 mt-2 text-lg text-zinc-600 dark:text-zinc-300">
+          {mode === 'dni' ? 'Accede con tu DNI.' : 'Acceso para administradores.'}
+        </p>
 
         <form onSubmit={onSubmit} className="space-y-4">
           {mode === 'dni' ? (
             <div>
-              <label className="label">DNI</label>
+              <label className="label" htmlFor="dni">DNI</label>
               <input
-                className="input uppercase"
+                id="dni"
+                className="input uppercase placeholder:normal-case"
                 placeholder="12345678Z"
                 autoCapitalize="characters"
                 autoComplete="username"
@@ -49,13 +53,14 @@ export default function LoginPage() {
                 onChange={(e) => setDni(e.target.value)}
                 required
               />
-              <p className="mt-1 text-xs text-zinc-400">Introduce tu DNI tal y como te dio de alta el club.</p>
+              <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">Tal como lo tiene apuntado el club, con la letra.</p>
             </div>
           ) : (
             <>
               <div>
-                <label className="label">Email</label>
+                <label className="label" htmlFor="email">Correo</label>
                 <input
+                  id="email"
                   type="email"
                   autoComplete="email"
                   className="input"
@@ -65,8 +70,9 @@ export default function LoginPage() {
                 />
               </div>
               <div>
-                <label className="label">Contraseña</label>
+                <label className="label" htmlFor="clave">Contraseña</label>
                 <input
+                  id="clave"
                   type="password"
                   autoComplete="current-password"
                   className="input"
@@ -90,10 +96,11 @@ export default function LoginPage() {
             setMode(mode === 'dni' ? 'admin' : 'dni')
             setError(null)
           }}
-          className="mt-4 w-full text-center text-sm text-gold hover:underline"
+          className="mt-4 w-full text-center text-sm font-semibold text-accent hover:underline"
         >
           {mode === 'dni' ? 'Acceso administrador' : '← Volver al acceso por DNI'}
         </button>
+      </div>
       </div>
     </div>
   )

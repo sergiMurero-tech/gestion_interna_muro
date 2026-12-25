@@ -48,13 +48,13 @@ export default function ContactoPage() {
         <div className="card space-y-4 p-6">
           {c.direccion && (
             <p className="text-zinc-600 dark:text-zinc-300">
-              <span className="block text-sm font-semibold text-gold">{t('Dirección')}</span>
+              <span className="block text-sm font-semibold text-accent">{t('Dirección')}</span>
               {c.direccion}
             </p>
           )}
           {c.telefono && (
             <p className="text-zinc-600 dark:text-zinc-300">
-              <span className="block text-sm font-semibold text-gold">{t('Teléfono')}</span>
+              <span className="block text-sm font-semibold text-accent">{t('Teléfono')}</span>
               <a href={`tel:${c.telefono}`} className="hover:underline">
                 {c.telefono}
               </a>
@@ -62,7 +62,7 @@ export default function ContactoPage() {
           )}
           {c.email && (
             <p className="text-zinc-600 dark:text-zinc-300">
-              <span className="block text-sm font-semibold text-gold">{t('Email')}</span>
+              <span className="block text-sm font-semibold text-accent">{t('Email')}</span>
               <a href={`mailto:${c.email}`} className="hover:underline">
                 {c.email}
               </a>
@@ -71,7 +71,7 @@ export default function ContactoPage() {
 
           {REDES.some((r) => redes[r.key]) && (
             <div>
-              <span className="block text-sm font-semibold text-gold">{t('Redes sociales')}</span>
+              <span className="block text-sm font-semibold text-accent">{t('Redes sociales')}</span>
               <SocialLinks redes={redes} className="mt-2 text-zinc-700 dark:text-zinc-200" />
             </div>
           )}

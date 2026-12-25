@@ -127,7 +127,7 @@ export default function AdminCoachesPage() {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Entrenadores y usuarios</h1>
+        <h1 className="title">Entrenadores y usuarios</h1>
         <button className="btn-primary" onClick={openNew}>
           + Nuevo entrenador
         </button>

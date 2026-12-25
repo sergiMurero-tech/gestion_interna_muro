@@ -1,3 +1,4 @@
+import { BellRing, Download, Pencil } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { IDIOMAS } from '../../lib/idioma'
@@ -100,8 +101,8 @@ export default function AdminInscripcionesPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Inscripciones</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="title">Inscripciones</h1>
         <div className="flex flex-wrap gap-2">
           {temporada && (
             <>
@@ -115,12 +116,12 @@ export default function AdminInscripcionesPage() {
                   )
                 }
               >
-                Exportar para Excel ({visibles.length})
+                <Download size={17} aria-hidden="true" /> Exportar para Excel ({visibles.length})
               </button>
               {hayRequisitos && (
-                <button className="btn-secondary" onClick={recordar}>Recordar documentos</button>
+                <button className="btn-secondary" onClick={recordar}><BellRing size={17} aria-hidden="true" /> Recordar documentos</button>
               )}
-              <button className="btn-secondary" onClick={() => setEditTemporada(temporada)}>Editar temporada</button>
+              <button className="btn-secondary" onClick={() => setEditTemporada(temporada)}><Pencil size={17} aria-hidden="true" /> Editar temporada</button>
             </>
           )}
           <button className="btn-primary" onClick={() => setEditTemporada(null)}>+ Temporada</button>
@@ -147,15 +148,9 @@ export default function AdminInscripcionesPage() {
               ? `La temporada ${temporada.nombre} está abierta. Enlace para las familias: ${window.location.origin}/inscripciones/familias`
               : `La temporada ${temporada.nombre} está cerrada: no se admiten solicitudes nuevas.`}
           </p>
-          <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1.5fr_2fr]">
             <select aria-label="Temporada" className="input" value={temporadaId} onChange={(e) => setTemporadaId(e.target.value)}>
               {temporadas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
-            </select>
-            <select aria-label="Estado" className="input" value={estado} onChange={(e) => setEstado(e.target.value as EstadoInscripcion | '')}>
-              <option value="">Todos los estados ({deTemporada.length})</option>
-              {(Object.keys(ESTADOS) as EstadoInscripcion[]).map((k) => (
-                <option key={k} value={k}>{ESTADOS[k].label} ({deTemporada.filter((i) => i.estado === k).length})</option>
-              ))}
             </select>
             <select aria-label="Documentos" className="input" value={filtroDocs} onChange={(e) => setFiltroDocs(e.target.value)}>
               <option value="">Todos los documentos</option>
@@ -165,29 +160,49 @@ export default function AdminInscripcionesPage() {
             <input aria-label="Buscar" className="input" placeholder="Buscar jugador o contacto" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
 
+          <div role="group" aria-label="Estado" className="mb-4 flex flex-wrap gap-2">
+            {(['', ...Object.keys(ESTADOS)] as (EstadoInscripcion | '')[]).map((k) => (
+              <button
+                key={k}
+                aria-pressed={estado === k}
+                onClick={() => setEstado(k)}
+                className={`min-h-[2.5rem] rounded-full border px-3.5 text-sm font-medium transition ${
+                  estado === k
+                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-950'
+                    : 'border-zinc-300 hover:bg-zinc-500/10 dark:border-zinc-700'
+                }`}
+              >
+                {k ? ESTADOS[k].label : 'Todas'} <span className="opacity-70">{k ? deTemporada.filter((i) => i.estado === k).length : deTemporada.length}</span>
+              </button>
+            ))}
+          </div>
+
           {visibles.length === 0 ? (
             <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">No hay solicitudes.</div>
           ) : (
-            <ul className="card divide-y divide-zinc-200 dark:divide-zinc-800">
+            <ul className="card divide-y divide-zinc-200 overflow-hidden dark:divide-zinc-800">
               {visibles.map((i) => (
                 <li key={i.id}>
-                  <button className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-zinc-500/10" onClick={() => setAbierta(i)}>
-                    <span>
-                      <span className="block font-medium">{i.nombre} {i.apellidos}</span>
-                      <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                  <button className="flex w-full items-center gap-4 px-4 py-4 text-left transition hover:bg-zinc-500/10 sm:px-5" onClick={() => setAbierta(i)}>
+                    <span aria-hidden="true" className="hidden h-11 w-11 shrink-0 place-items-center rounded-xl bg-zinc-200 text-sm font-bold sm:grid dark:bg-zinc-800">
+                      {i.nombre[0]}{i.apellidos[0]}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-semibold">{i.nombre} {i.apellidos}</span>
+                      <span className="text-sm text-zinc-600 dark:text-zinc-400">
                         {categoriaOrientativa(i.fecha_nacimiento, temporada.nombre)} · {fechaEs(i.created_at)}
                         {i.equipo_id && ` · ${nombreEquipo(i.equipo_id)}`}
                         {i.jugador_id && ' · En plantilla'}
                       </span>
                       {requeridosDe(i, requeridos).length > 0 && i.estado !== 'rechazada' && (
-                        <span className="block text-xs">
+                        <span className="block text-sm">
                           {faltan(i) > 0 && <span className="text-amber-800 dark:text-amber-300">Faltan documentos: {faltan(i)}. </span>}
                           {porRevisar(i) > 0 && <span className="text-sky-700 dark:text-sky-300">Por revisar: {porRevisar(i)}. </span>}
                           {faltan(i) + porRevisar(i) === 0 && <span className="text-green-700 dark:text-green-300">Documentación completa</span>}
                         </span>
                       )}
                     </span>
-                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${ESTADOS[i.estado].clase}`}>{ESTADOS[i.estado].label}</span>
+                    <span className={`badge ${ESTADOS[i.estado].clase}`}>{ESTADOS[i.estado].label}</span>
                   </button>
                 </li>
               ))}

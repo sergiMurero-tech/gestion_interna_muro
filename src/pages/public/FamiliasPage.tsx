@@ -1,3 +1,4 @@
+import { Camera, ClipboardList, Mail } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { cambiarIdioma, idiomaElegido, useIdioma, type Idioma } from '../../lib/idioma'
@@ -6,6 +7,7 @@ import { ESTADOS, fechaEs, renovables } from '../../lib/inscripciones'
 import { documentosQueFaltan } from '../../lib/documentos'
 import type { DocumentoRequerido, Inscripcion, InscripcionDocumento, Profile, Recibo, Temporada, TemporadaPagos } from '../../types/db'
 import Spinner from '../../components/Spinner'
+import Emblema from '../../components/public/Emblema'
 import CuotasFamilia from '../../components/public/CuotasFamilia'
 import DocumentosFamilia from '../../components/public/DocumentosFamilia'
 import InscripcionForm from '../../components/public/InscripcionForm'
@@ -20,7 +22,7 @@ export default function FamiliasPage() {
   else if (profile?.rol !== 'familia') contenido = <CuentaDelClub />
   else contenido = <MisSolicitudes email={session.user.email ?? ''} perfil={profile} />
 
-  return <div className="mx-auto max-w-3xl px-4 py-8">{contenido}</div>
+  return <div className={`mx-auto px-4 py-8 sm:px-6 sm:py-12 ${session ? 'max-w-3xl' : 'max-w-6xl'}`}>{contenido}</div>
 }
 
 /** Los correos salen en el idioma que la familia usa en el portal. */
@@ -49,6 +51,12 @@ function CuentaDelClub() {
     </div>
   )
 }
+
+const PASOS = [
+  { icono: Mail, titulo: 'Entra con tu correo', texto: 'Sin contraseña: te enviamos un enlace y un código.' },
+  { icono: ClipboardList, titulo: 'Rellena la solicitud', texto: 'Una por cada jugador. Tardarás unos minutos.' },
+  { icono: Camera, titulo: 'Sube los documentos', texto: 'Puedes hacerles una foto con el móvil.' },
+] as const
 
 function AccesoFamilias() {
   const { sendEmailCode, verifyEmailCode } = useAuth()
@@ -79,16 +87,17 @@ function AccesoFamilias() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <h1 className="mb-2 text-3xl font-extrabold">{t('Inscripciones')}</h1>
-      <p className="mb-5 text-zinc-600 dark:text-zinc-300">
+    <div className="grid items-start gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+      <div>
+      <h1 className="mb-3 text-4xl font-black sm:text-5xl">{t('Inscripciones')}</h1>
+      <p className="mb-6 max-w-md text-lg text-zinc-600 dark:text-zinc-300">
         {temporada
           ? t('Abiertas para la temporada {temporada}. Entra con tu correo para enviar o consultar solicitudes.', { temporada: temporada.nombre })
           : temporada === null
             ? t('Ahora mismo no hay inscripciones abiertas. Si ya enviaste una solicitud, entra para consultarla.')
             : t('Entra con tu correo para enviar o consultar solicitudes.')}
       </p>
-      <form onSubmit={submit} className="card space-y-4 p-6">
+      <form onSubmit={submit} className="card space-y-4 p-6 sm:p-8">
         {!enviado ? (
           <label className="block">
             <span className="label">{t('Correo del padre, madre, tutor o jugador adulto')}</span>
@@ -116,6 +125,22 @@ function AccesoFamilias() {
           </button>
         )}
       </form>
+      </div>
+      <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-950 p-7 text-white sm:p-10 dark:bg-zinc-900">
+        <Emblema className="absolute -right-24 -top-24 -z-10 w-72 sm:-right-20 sm:w-80" />
+        <h2 className="max-w-[11rem] pb-10 sm:max-w-[14rem] text-3xl font-extrabold leading-tight sm:pb-16">{t('Inscripción en tres pasos')}</h2>
+        <ol className="space-y-6">
+          {PASOS.map(({ icono: Icono, titulo, texto }) => (
+            <li key={titulo} className="flex gap-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gold text-zinc-950"><Icono size={21} aria-hidden="true" /></span>
+              <div>
+                <h3 className="font-bold">{t(titulo)}</h3>
+                <p className="text-zinc-300">{t(texto)}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   )
 }
@@ -189,7 +214,7 @@ function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{t('Mis solicitudes')}</h1>
+          <h1 className="title">{t('Mis solicitudes')}</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-300">
             {email} · <button className="underline" onClick={() => signOut()}>{t('Salir')}</button>
           </p>
@@ -213,7 +238,7 @@ function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
 
       {abierta && porRenovar.length > 0 && (
         <section className="card mb-5 p-4">
-          <h2 className="font-semibold">{t('Renovar para la temporada {temporada}', { temporada: abierta.nombre })}</h2>
+          <h2 className="font-bold">{t('Renovar para la temporada {temporada}', { temporada: abierta.nombre })}</h2>
           <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-300">{t('Con los datos de la última vez ya rellenados.')}</p>
           <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {porRenovar.map((i) => (
@@ -231,17 +256,17 @@ function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
       {lista.length === 0 ? (
         <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">{t('Aún no has enviado ninguna solicitud.')}</div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {lista.map((i) => (
-            <li key={i.id} className="card p-4">
+            <li key={i.id} className="card p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="font-semibold">{i.nombre} {i.apellidos}</p>
+                  <h2 className="text-lg font-bold">{i.nombre} {i.apellidos}</h2>
                   <p className="text-sm text-zinc-600 dark:text-zinc-300">
                     {temporadas.find((x) => x.id === i.temporada_id)?.nombre} · {t('enviada el {fecha}', { fecha: fechaEs(i.created_at) })}
                   </p>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${ESTADOS[i.estado].clase}`}>
+                <span className={`badge ${ESTADOS[i.estado].clase}`}>
                   {tr(ESTADOS[i.estado].familia)}
                 </span>
               </div>

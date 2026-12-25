@@ -1,115 +1,99 @@
+import { ArrowRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useIdioma } from '../../lib/idioma'
-import type { Noticia } from '../../types/db'
-import Spinner from '../../components/Spinner'
-
-const ACCESOS = [
-  { label: 'Área Deportiva', to: '/area-deportiva' },
-  { label: 'Noticias', to: '/noticias' },
-  { label: 'Inscripciones', to: '/inscripciones' },
-  { label: 'Contacto', to: '/club/contacto' },
-] as const
+import type { Equipo, Noticia } from '../../types/db'
+import Emblema, { SinFoto } from '../../components/public/Emblema'
 
 export default function PublicHome() {
-  const { t, fechaLarga } = useIdioma()
-  const [noticias, setNoticias] = useState<Noticia[]>([])
-  const [loading, setLoading] = useState(true)
+  const { t, tr, fechaLarga } = useIdioma()
+  const [noticias, setNoticias] = useState<Noticia[] | null>(null)
+  const [equipos, setEquipos] = useState<Equipo[]>([])
 
   useEffect(() => {
-    supabase
-      .from('noticias')
-      .select('*')
-      .eq('publicada', true)
-      .order('fecha_publicacion', { ascending: false })
-      .limit(8)
-      .then(({ data }) => {
-        setNoticias((data as Noticia[]) ?? [])
-        setLoading(false)
-      })
+    supabase.from('noticias').select('*').eq('publicada', true).order('fecha_publicacion', { ascending: false }).limit(7)
+      .then(({ data }) => setNoticias((data as Noticia[]) ?? []))
+    supabase.from('equipos').select('*').eq('activo', true).order('nombre')
+      .then(({ data }) => setEquipos((data as Equipo[]) ?? []))
   }, [])
 
-  if (loading) return <Spinner label={t('Cargando…')} />
-
-  const hero = noticias.find((n) => n.destacada) ?? noticias[0]
-  const resto = noticias.filter((n) => n.id !== hero?.id)
+  const principal = noticias?.find((n) => n.destacada) ?? noticias?.[0]
+  const resto = noticias?.filter((n) => n.id !== principal?.id) ?? []
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      {hero && (
-        <Link
-          to={`/noticias/${hero.slug}`}
-          className="group relative mb-10 block h-72 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 sm:h-96"
-        >
-          {hero.imagen_url ? (
-            <img
-              src={hero.imagen_url}
-              alt={hero.titulo}
-              className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-zinc-100 dark:bg-zinc-800">
-              <img src="/club-crest.png" alt="" className="h-24 w-24 opacity-30" />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent" />
-          <div className="absolute bottom-0 left-0 right-0 p-6 text-white drop-shadow-md">
-            <span className="mb-2 block text-xs text-zinc-200">{fechaLarga(hero.fecha_publicacion)}</span>
-            <h2 className="text-3xl font-extrabold text-white">{hero.titulo}</h2>
-            {hero.resumen && <p className="mt-2 max-w-2xl text-zinc-100 line-clamp-2">{hero.resumen}</p>}
+    <>
+      <section className="relative isolate overflow-hidden bg-zinc-950 text-white">
+        <Emblema className="absolute -right-32 -top-28 -z-10 w-[25rem] sm:-right-24 sm:w-[34rem] lg:-top-24 lg:right-[max(-6rem,calc(50%-44rem))] lg:w-[46rem]" />
+        <div className="mx-auto flex min-h-[34rem] max-w-6xl flex-col justify-end px-4 pb-12 pt-72 sm:px-6 lg:min-h-[35rem] lg:justify-center lg:py-20">
+          <h1 className="max-w-[8ch] text-5xl font-black leading-[0.98] sm:text-7xl">Muro Club de Fútbol</h1>
+          <p className="mt-5 max-w-sm text-lg text-zinc-200">{t('Fútbol en Muro de Alcoy, desde los más pequeños hasta el primer equipo.')}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/inscripciones" className="btn-primary !px-6 !text-base">{t('Inscribir a un jugador')}</Link>
+            <Link to="/area-deportiva" className="btn border border-white/40 !px-6 !text-base hover:bg-white/10">{t('Ver los equipos')}</Link>
           </div>
-        </Link>
-      )}
-
-      <section className="mb-12">
-        <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">
-          {t('Accesos')} <span className="text-gold">{t('rápidos')}</span>
-        </h1>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {ACCESOS.map((a) => (
-            <Link
-              key={a.to}
-              to={a.to}
-              className="card flex items-center justify-center border-gold/40 p-6 text-center text-lg font-bold text-gold transition hover:border-gold hover:shadow-md"
-            >
-              {t(a.label)}
-            </Link>
-          ))}
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">
-          {t('Últimas')} <span className="text-gold">{t('noticias')}</span>
-        </h2>
-        {resto.length === 0 ? (
-          <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">{t('No hay más noticias por ahora.')}</div>
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+        <Cabecera titulo={t('Últimas noticias')} enlace="/noticias" texto={t('Todas las noticias')} ver={!!principal} />
+        {noticias && !principal && <p className="text-lg text-zinc-600 dark:text-zinc-300">{t('Aún no hay noticias. Vuelve pronto.')}</p>}
+        {principal && (
+          <Link to={`/noticias/${principal.slug}`} className="group grid gap-6 md:grid-cols-[1.35fr_1fr] md:items-center md:gap-10">
+            {principal.imagen_url
+              ? <img src={principal.imagen_url} alt="" className="aspect-[16/10] w-full rounded-3xl object-cover" />
+              : <SinFoto className="aspect-[16/10] rounded-3xl" />}
+            <div>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">{fechaLarga(principal.fecha_publicacion)}</p>
+              <h3 className="mt-2 text-3xl font-extrabold leading-tight decoration-gold decoration-4 underline-offset-4 group-hover:underline sm:text-4xl">{principal.titulo}</h3>
+              {principal.resumen && <p className="mt-4 line-clamp-4 text-lg text-zinc-600 dark:text-zinc-300">{principal.resumen}</p>}
+            </div>
+          </Link>
+        )}
+        {resto.length > 0 && (
+          <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {resto.map((n) => (
-              <Link
-                key={n.id}
-                to={`/noticias/${n.slug}`}
-                className="card group overflow-hidden p-0 transition hover:border-gold hover:shadow-md"
-              >
-                {n.imagen_url ? (
-                  <img src={n.imagen_url} alt={n.titulo} className="h-40 w-full object-cover" />
-                ) : (
-                  <div className="flex h-40 w-full items-center justify-center bg-zinc-100 dark:bg-zinc-800">
-                    <img src="/club-crest.png" alt="" className="h-16 w-16 opacity-30" />
-                  </div>
-                )}
-                <div className="p-4">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">{fechaLarga(n.fecha_publicacion)}</span>
-                  <h3 className="mt-1 font-bold text-zinc-900 dark:text-white">{n.titulo}</h3>
-                  {n.resumen && <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2">{n.resumen}</p>}
-                </div>
+              <Link key={n.id} to={`/noticias/${n.slug}`} className="group">
+                {n.imagen_url
+                  ? <img src={n.imagen_url} alt="" loading="lazy" className="aspect-[16/10] w-full rounded-2xl object-cover" />
+                  : <SinFoto className="aspect-[16/10] rounded-2xl" />}
+                <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">{fechaLarga(n.fecha_publicacion)}</p>
+                <h3 className="mt-1 text-xl font-bold leading-snug decoration-gold decoration-2 underline-offset-4 group-hover:underline">{n.titulo}</h3>
               </Link>
             ))}
           </div>
         )}
       </section>
+
+      {equipos.length > 0 && (
+        <section className="bg-gold text-zinc-950">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+            <Cabecera titulo={t('Nuestros equipos')} enlace="/area-deportiva" texto={t('Todos los equipos')} ver />
+            <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+              {equipos.slice(0, 12).map((e) => (
+                <li key={e.id}>
+                  <Link to={`/area-deportiva/${e.id}`} className="group flex items-center justify-between gap-3 border-t-2 border-zinc-950 py-4">
+                    <span>
+                      <span className="block text-xl font-extrabold leading-tight [font-stretch:114%]">{e.nombre}</span>
+                      <span className="text-sm">{tr(e.categoria)}</span>
+                    </span>
+                    <ArrowRight aria-hidden="true" className="shrink-0 transition group-hover:translate-x-1" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+    </>
+  )
+}
+
+function Cabecera({ titulo, enlace, texto, ver }: { titulo: string; enlace: string; texto: string; ver: boolean }) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <h2 className="text-3xl font-black sm:text-4xl">{titulo}</h2>
+      {ver && <Link to={enlace} className="inline-flex items-center gap-1.5 py-1 font-semibold underline-offset-4 hover:underline">{texto} <ArrowRight size={18} aria-hidden="true" /></Link>}
     </div>
   )
 }

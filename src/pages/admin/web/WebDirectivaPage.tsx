@@ -96,7 +96,7 @@ export default function WebDirectivaPage() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Directiva</h1>
+        <h1 className="title">Directiva</h1>
         <button className="btn-primary" onClick={openNew}>
           + Nuevo
         </button>

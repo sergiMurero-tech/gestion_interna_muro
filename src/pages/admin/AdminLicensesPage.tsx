@@ -114,7 +114,7 @@ export default function AdminLicensesPage() {
 
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-bold">Licencias</h1>
+      <h1 className="mb-4 title">Licencias</h1>
 
       <div className="mb-4 flex flex-wrap gap-2">
         <select className="input w-40" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>

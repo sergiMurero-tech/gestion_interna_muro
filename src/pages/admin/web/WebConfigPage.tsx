@@ -58,7 +58,7 @@ export default function WebConfigPage() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Configuración web</h1>
+        <h1 className="title">Configuración web</h1>
         <button className="btn-primary" onClick={save} disabled={saving}>
           {saving ? 'Guardando…' : 'Guardar'}
         </button>

@@ -44,7 +44,7 @@ export default function HistoryPage() {
 
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-bold">Historial de documentos</h1>
+      <h1 className="mb-4 title">Historial de documentos</h1>
       <div className="card overflow-x-auto">
         {rows.length === 0 ? (
           <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No hay documentos generados.</p>

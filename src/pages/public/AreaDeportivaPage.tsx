@@ -27,7 +27,7 @@ export default function AreaDeportivaPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">
-        {t('Área')} <span className="text-gold">{t('Deportiva')}</span>
+        {t('Área')} <span className="text-accent">{t('Deportiva')}</span>
       </h1>
       {equipos.length === 0 ? (
         <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">{t('No hay equipos disponibles.')}</div>
@@ -48,7 +48,7 @@ export default function AreaDeportivaPage() {
               )}
               <div className="p-4">
                 <h2 className="font-bold text-zinc-900 dark:text-white">{e.nombre}</h2>
-                <p className="text-sm text-gold">{tr(e.categoria)}</p>
+                <p className="text-sm text-accent">{tr(e.categoria)}</p>
                 <p className="text-xs text-zinc-500">{e.temporada}</p>
               </div>
             </Link>

@@ -31,7 +31,7 @@ export default function EstadioPage() {
 
       {e.direccion && (
         <p className="mb-4 text-zinc-600 dark:text-zinc-300">
-          <span className="font-semibold text-gold">{t('Dirección')}:</span> {e.direccion}
+          <span className="font-semibold text-accent">{t('Dirección')}:</span> {e.direccion}
         </p>
       )}
 

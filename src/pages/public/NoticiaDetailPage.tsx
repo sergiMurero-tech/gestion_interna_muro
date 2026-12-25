@@ -44,7 +44,7 @@ export default function NoticiaDetailPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <Link to="/noticias" className="mb-4 inline-block text-sm text-gold hover:underline">
+      <Link to="/noticias" className="mb-4 inline-block text-sm text-accent hover:underline">
         ← {t('Volver a noticias')}
       </Link>
 

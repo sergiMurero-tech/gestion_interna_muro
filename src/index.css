@@ -1,78 +1,115 @@
+@import '@fontsource-variable/archivo/wdth.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-html {
-  color-scheme: light;
-}
-html.dark {
-  color-scheme: dark;
-}
+html { color-scheme: light; --accent: 138 88 0; }
+html.dark { color-scheme: dark; --accent: 255 201 60; }
+html, body, #root { height: 100%; }
 
-html,
-body,
-#root {
-  height: 100%;
-}
-
-body {
-  @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
-  margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+@layer base {
+  body {
+    @apply m-0 bg-zinc-50 font-sans text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+    accent-color: #F2A900;
+  }
+  /* Titulares anchos, como las letras del escudo. */
+  h1, h2, h3 { font-stretch: 114%; letter-spacing: -0.012em; text-wrap: balance; }
+  :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+  input[type='checkbox'], input[type='radio'] { @apply h-[1.15rem] w-[1.15rem] shrink-0; }
+  summary { @apply rounded-md; }
 }
 
 @layer components {
+  .title { @apply text-[1.7rem] font-extrabold leading-tight sm:text-3xl; }
+
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45;
   }
-  /* Acción principal: oro sobre negro, como los CTA de la web del club. */
-  .btn-primary {
-    @apply btn bg-gold text-zinc-950 hover:bg-gold-dark;
-  }
+  .btn-primary { @apply btn bg-gold text-zinc-950 hover:bg-gold-light; }
   .btn-secondary {
-    @apply btn border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700;
+    @apply btn border border-zinc-300 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800;
   }
-  .btn-danger {
-    @apply btn bg-red-600 text-white hover:bg-red-700;
-  }
-  .card {
-    @apply rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900;
-  }
+  .btn-danger { @apply btn bg-muro text-white hover:bg-muro-dark; }
+  .btn-icon { @apply inline-grid h-11 w-11 shrink-0 place-items-center rounded-xl transition hover:bg-zinc-500/15; }
+
+  .card { @apply rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900; }
+
   .input {
-    @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500;
+    @apply min-h-[2.75rem] w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-base text-zinc-900 outline-none transition placeholder:text-zinc-500 hover:border-zinc-400 focus:border-gold focus:ring-4 focus:ring-gold/25 disabled:opacity-50 sm:text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:hover:border-zinc-600;
   }
-  .label {
-    @apply mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300;
-  }
-  .alert-error {
-    @apply rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300;
-  }
-  .alert-ok {
-    @apply rounded-lg bg-green-500/10 px-3 py-2 text-sm text-green-700 dark:text-green-300;
-  }
-  .alert-info {
-    @apply rounded-lg bg-sky-500/10 px-3 py-2 text-sm text-sky-700 dark:text-sky-300;
-  }
-  /* Render de contenido HTML enriquecido (noticias y páginas). */
-  .richtext {
-    @apply leading-relaxed text-zinc-700 dark:text-zinc-200;
-  }
+  .label { @apply mb-1.5 block text-sm font-semibold text-zinc-800 dark:text-zinc-200; }
+
+  .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold; }
+
+  .alert-error { @apply rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-200; }
+  .alert-ok { @apply rounded-xl bg-green-600/10 px-4 py-3 text-sm text-green-800 dark:text-green-200; }
+  .alert-info { @apply rounded-xl bg-sky-600/10 px-4 py-3 text-sm text-sky-900 dark:text-sky-200; }
+
+  /* Contenido escrito por el club (noticias y páginas). */
+  .richtext { @apply max-w-[70ch] text-[1.0625rem] leading-relaxed text-zinc-700 dark:text-zinc-200; }
   .richtext p { @apply mb-4; }
-  .richtext h2 { @apply mb-3 mt-6 text-2xl font-bold text-zinc-900 dark:text-white; }
-  .richtext h3 { @apply mb-2 mt-5 text-xl font-semibold text-zinc-900 dark:text-white; }
+  .richtext h2 { @apply mb-3 mt-8 text-2xl font-extrabold text-zinc-900 dark:text-white; }
+  .richtext h3 { @apply mb-2 mt-6 text-xl font-bold text-zinc-900 dark:text-white; }
   .richtext ul { @apply mb-4 list-disc pl-6; }
   .richtext ol { @apply mb-4 list-decimal pl-6; }
-  .richtext a { @apply text-gold underline; }
-  .richtext img { @apply my-4 rounded-lg; }
-  .richtext blockquote { @apply my-4 border-l-4 border-gold pl-4 italic text-zinc-600 dark:text-zinc-300; }
+  .richtext a { @apply text-accent underline underline-offset-4; }
+  .richtext img { @apply my-6 rounded-2xl; }
+  .richtext blockquote { @apply my-6 pl-6 text-xl font-semibold text-zinc-900 dark:text-white; }
+
+  /* Las barras del escudo: cinco de oro y cuatro rojas. */
+  .senyera {
+    background: repeating-linear-gradient(90deg, #F2A900 0 calc(100% / 9), #D81E26 calc(100% / 9) calc(200% / 9));
+  }
+}
+
+/* ---------- Desplegables ---------- */
+select.input {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2385827a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+/* Donde el navegador lo permite, la lista también lleva el estilo de la app.
+   En los demás (y en el iPhone) se abre la lista del sistema. */
+@supports (appearance: base-select) {
+  select.input, select.input::picker(select), select.selector-idioma, select.selector-idioma::picker(select) { appearance: base-select; }
+  select.input { display: flex; align-items: center; }
+  select.input > button { overflow: hidden; }
+  select.input::picker-icon, select.selector-idioma::picker-icon { display: none; }
+  select.input::picker(select), select.selector-idioma::picker(select) {
+    @apply rounded-2xl border border-zinc-200 bg-white p-1.5 text-zinc-900 shadow-pop dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100;
+    margin-block: 0.4rem;
+    max-height: min(22rem, 60vh);
+    opacity: 1;
+    transition: opacity 0.14s, transform 0.14s;
+  }
+  select.selector-idioma::picker(select) { min-width: 11rem; position-area: block-end span-inline-start; }
+  @starting-style {
+    select.input:open::picker(select), select.selector-idioma:open::picker(select) { opacity: 0; transform: translateY(-4px); }
+  }
+  select.input option, select.selector-idioma option {
+    @apply flex items-center justify-between gap-4 rounded-xl px-3 py-2.5 text-sm;
+  }
+  select.input option:is(:hover, :focus-visible), select.selector-idioma option:is(:hover, :focus-visible) { @apply bg-zinc-500/15 outline-none; }
+  select.input option:checked, select.selector-idioma option:checked { @apply font-semibold; }
+  select.input option::checkmark, select.selector-idioma option::checkmark { order: 1; color: rgb(var(--accent)); }
+}
+
+/* ---------- Ventanas ---------- */
+dialog::backdrop { background: rgb(18 17 16 / 0.55); }
+dialog.hoja[open] { transition: opacity 0.18s, transform 0.18s; }
+dialog.cajon[open] { transition: transform 0.2s ease-out; }
+@starting-style {
+  dialog.hoja[open] { opacity: 0; transform: translateY(14px); }
+  dialog.cajon[open] { transform: translateX(-100%); }
 }
 
 /* Carrusel de patrocinadores: bucle continuo (la lista se duplica en el JSX). */
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.marquee-track {
-  width: max-content;
-  animation: marquee 40s linear infinite;
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee-track { width: max-content; animation: marquee 40s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::picker(select) { animation: none !important; transition: none !important; }
 }

@@ -38,10 +38,10 @@ export default function TeamPlayersPage() {
 
   return (
     <div>
-      <Link to="/gestion" className="mb-2 inline-block text-sm text-gold hover:underline">
+      <Link to="/gestion" className="mb-2 inline-block text-sm text-accent hover:underline">
         ← Equipos
       </Link>
-      <h1 className="mb-1 text-2xl font-bold">{team?.nombre ?? 'Equipo'}</h1>
+      <h1 className="mb-1 title">{team?.nombre ?? 'Equipo'}</h1>
       <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">
         {team?.categoria} · {team?.temporada}
       </p>

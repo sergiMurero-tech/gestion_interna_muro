@@ -53,7 +53,7 @@ export default function PublicTeamPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <Link to="/area-deportiva" className="mb-4 inline-block text-sm text-gold hover:underline">
+      <Link to="/area-deportiva" className="mb-4 inline-block text-sm text-accent hover:underline">
         ← {t('Volver al área deportiva')}
       </Link>
 
@@ -67,7 +67,7 @@ export default function PublicTeamPage() {
         )}
         <div className="p-6">
           <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-white">{equipo.nombre}</h1>
-          <p className="mt-1 text-gold">
+          <p className="mt-1 text-accent">
             {tr(equipo.categoria)}
             {equipo.temporada ? ` · ${equipo.temporada}` : ''}
           </p>
@@ -125,7 +125,7 @@ export default function PublicTeamPage() {
                 )}
                 <div className="p-3">
                   <p className="font-semibold text-zinc-900 dark:text-white">{c.nombre}</p>
-                  <p className="text-sm text-gold">{c.cargo}</p>
+                  <p className="text-sm text-accent">{c.cargo}</p>
                 </div>
               </div>
             ))}

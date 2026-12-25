@@ -122,7 +122,7 @@ export default function AdminPlayersPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Jugadores</h1>
+        <h1 className="title">Jugadores</h1>
         <div className="flex gap-2">
           <select className="input w-44" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
             <option value="">Todos los equipos</option>

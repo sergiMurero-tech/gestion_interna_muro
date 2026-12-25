@@ -18,7 +18,7 @@ export default function CuotasFamilia({ recibos, instrucciones, becado }: { reci
 
   return (
     <section className="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-      <h2 className="font-semibold">{t('Pagos')}</h2>
+      <h2 className="font-bold">{t('Pagos')}</h2>
       <p className="text-sm text-zinc-600 dark:text-zinc-300">
         {pendientes.length ? t('Queda por pagar {importe}.', { importe: dinero(suma(pendientes)) }) : t('Está todo pagado. ¡Gracias!')}
       </p>
@@ -35,7 +35,7 @@ export default function CuotasFamilia({ recibos, instrucciones, becado }: { reci
                     : t('Hasta el {fecha} · Referencia {referencia}', { fecha: fechaEs(r.vence), referencia: referencia(r) })}
                 </p>
               </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${e.clase}`}>{tr(e.label)}</span>
+              <span className={`badge ${e.clase}`}>{tr(e.label)}</span>
             </li>
           )
         })}

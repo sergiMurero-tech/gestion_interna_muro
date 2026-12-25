@@ -1,3 +1,4 @@
+import { ArrowRight, FileBadge, ShieldHalf, UserCog, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -73,54 +74,63 @@ export default function DashboardPage() {
   if (loading) return <Spinner label="Cargando panel…" />
 
   const cards = [
-    { label: 'Equipos', value: stats?.equipos, to: '/gestion/admin/equipos' },
-    { label: 'Jugadores', value: stats?.jugadores, to: '/gestion/admin/jugadores' },
-    { label: 'Entrenadores', value: stats?.entrenadores, to: '/gestion/admin/entrenadores' },
-    { label: 'Licencias subidas', value: stats?.licencias, to: '/gestion/admin/licencias' },
-    { label: 'Jugadores sin licencia', value: stats?.sinLicencia, to: '/gestion/admin/licencias?filtro=sin', danger: true },
+    { label: 'Equipos', value: stats?.equipos, to: '/gestion/admin/equipos', icono: ShieldHalf },
+    { label: 'Jugadores', value: stats?.jugadores, to: '/gestion/admin/jugadores', icono: Users },
+    { label: 'Entrenadores', value: stats?.entrenadores, to: '/gestion/admin/entrenadores', icono: UserCog },
+    { label: 'Licencias subidas', value: stats?.licencias, to: '/gestion/admin/licencias', icono: FileBadge },
   ]
+  const sin = stats?.sinLicencia ?? 0
 
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-bold">Panel de administración</h1>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {cards.map((c) => (
-          <Link
-            key={c.label}
-            to={c.to}
-            className={`card p-4 transition hover:shadow-md ${c.danger && (c.value ?? 0) > 0 ? 'border-red-500/40 bg-red-500/10' : ''}`}
-          >
-            <div className={`text-3xl font-black ${c.danger && (c.value ?? 0) > 0 ? 'text-red-400' : 'text-gold'}`}>
-              {c.value ?? 0}
-            </div>
-            <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{c.label}</div>
-          </Link>
-        ))}
+      <h1 className="title mb-6">Panel</h1>
+      <div className="grid gap-4 lg:grid-cols-[1.1fr_2fr]">
+        <Link
+          to="/gestion/admin/licencias?filtro=sin"
+          className={`group flex flex-col justify-between gap-8 rounded-2xl p-6 transition ${sin > 0 ? 'bg-muro text-white hover:bg-muro-dark' : 'bg-green-700 text-white'}`}
+        >
+          <span className="text-6xl font-black leading-none [font-stretch:114%]">{sin}</span>
+          <span className="flex items-end justify-between gap-3 text-lg font-bold leading-tight">
+            {sin === 0 ? 'Todos los jugadores tienen licencia' : sin === 1 ? 'jugador sin licencia' : 'jugadores sin licencia'}
+            <ArrowRight aria-hidden="true" className="shrink-0 transition group-hover:translate-x-1" />
+          </span>
+        </Link>
+        <div className="card grid grid-cols-2 overflow-hidden">
+          {cards.map(({ label, value, to, icono: Icono }, i) => (
+            <Link key={label} to={to} className={`flex items-center gap-4 border-zinc-200 p-5 transition hover:bg-zinc-500/10 dark:border-zinc-800 ${i % 2 ? '' : 'border-r'} ${i < 2 ? 'border-b' : ''}`}>
+              <Icono size={24} aria-hidden="true" className="hidden shrink-0 text-accent sm:block" />
+              <span>
+                <span className="block text-3xl font-extrabold leading-none [font-stretch:114%]">{value ?? 0}</span>
+                <span className="mt-1 block text-sm text-zinc-600 dark:text-zinc-300">{label}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
       </div>
 
-      <h2 className="mb-3 mt-8 text-lg font-semibold">Últimos documentos generados</h2>
-      <div className="card overflow-hidden">
+      <h2 className="mb-3 mt-10 text-xl font-bold">Últimos documentos generados</h2>
+      <div className="card overflow-x-auto">
         {recent.length === 0 ? (
           <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">Todavía no se ha generado documentación.</p>
         ) : (
           <table className="w-full text-sm">
-            <thead className="bg-zinc-100 dark:bg-zinc-800/60 text-left text-xs uppercase text-zinc-500 dark:text-zinc-400">
+            <thead className="text-left text-zinc-600 dark:text-zinc-400">
               <tr>
-                <th className="px-4 py-2">Fecha</th>
-                <th className="px-4 py-2">Jugador</th>
-                <th className="px-4 py-2">Equipo</th>
-                <th className="px-4 py-2">Generado por</th>
+                <th className="font-medium px-5 py-3">Fecha</th>
+                <th className="font-medium px-5 py-3">Jugador</th>
+                <th className="font-medium px-5 py-3">Equipo</th>
+                <th className="font-medium px-5 py-3">Generado por</th>
               </tr>
             </thead>
             <tbody>
               {recent.map((d) => (
                 <tr key={d.id} className="border-t border-zinc-200 dark:border-zinc-800">
-                  <td className="whitespace-nowrap px-4 py-2">
+                  <td className="whitespace-nowrap px-5 py-3">
                     {new Date(d.fecha_generacion).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
                   </td>
-                  <td className="px-4 py-2">{d.jugador}</td>
-                  <td className="px-4 py-2">{d.equipo}</td>
-                  <td className="px-4 py-2">{d.usuario}</td>
+                  <td className="px-5 py-3">{d.jugador}</td>
+                  <td className="px-5 py-3">{d.equipo}</td>
+                  <td className="px-5 py-3">{d.usuario}</td>
                 </tr>
               ))}
             </tbody>

@@ -40,7 +40,7 @@ export default function DocumentosFamilia({ inscripcion, requeridos, documentos,
 
   return (
     <section className="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-      <h2 className="font-semibold">{t('Documentos')}</h2>
+      <h2 className="font-bold">{t('Documentos')}</h2>
       <p className="mb-2 text-xs text-zinc-600 dark:text-zinc-400">{t('Foto o PDF. Solo los verá la administración del club.')}</p>
       <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {lista.map((r) => {

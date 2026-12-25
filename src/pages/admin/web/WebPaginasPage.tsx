@@ -127,7 +127,7 @@ export default function WebPaginasPage() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Páginas</h1>
+        <h1 className="title">Páginas</h1>
         <button className="btn-primary" onClick={openNew}>
           + Nueva
         </button>

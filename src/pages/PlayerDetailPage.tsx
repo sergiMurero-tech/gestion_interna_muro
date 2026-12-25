@@ -107,13 +107,13 @@ export default function PlayerDetailPage() {
     <div className="mx-auto max-w-xl">
       <Link
         to={team ? `/gestion/equipos/${team.id}` : '/gestion'}
-        className="mb-2 inline-block text-sm text-gold hover:underline"
+        className="mb-2 inline-block text-sm text-accent hover:underline"
       >
         ← {team?.nombre ?? 'Equipos'}
       </Link>
 
       <div className="card p-5">
-        <h1 className="text-2xl font-bold">{player.nombre_completo}</h1>
+        <h1 className="title">{player.nombre_completo}</h1>
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
           <div>
             <dt className="text-zinc-500 dark:text-zinc-400">Equipo</dt>

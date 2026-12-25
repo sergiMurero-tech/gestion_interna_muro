@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 interface Props {
   open: boolean
@@ -8,20 +9,37 @@ interface Props {
   footer?: ReactNode
 }
 
+/** Ventana centrada en el ordenador y hoja inferior en el móvil. */
 export default function Modal({ open, title, onClose, children, footer }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
+
+  useEffect(() => {
+    const d = ref.current
+    if (open && d && !d.open) d.showModal()
+  }, [open])
+
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
-      <div className="card w-full max-w-lg overflow-hidden rounded-b-none sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5 py-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button onClick={onClose} className="text-2xl leading-none text-zinc-500 hover:text-zinc-600 dark:text-zinc-300">
-            &times;
-          </button>
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      onCancel={(e) => {
+        // Un selector de archivos cancelado también lanza "cancel": solo cuenta el de la ventana.
+        if (e.target !== e.currentTarget) return
+        e.preventDefault()
+        onClose()
+      }}
+      className="hoja mx-auto mb-0 mt-auto w-full max-w-none overflow-hidden rounded-t-3xl bg-white p-0 text-zinc-900 shadow-pop sm:my-auto sm:max-w-2xl sm:rounded-3xl dark:bg-zinc-900 dark:text-zinc-100"
+    >
+      <div className="flex max-h-[92dvh] flex-col sm:max-h-[86dvh]">
+        <div className="flex items-center justify-between gap-3 py-3 pl-6 pr-3">
+          <h2 id={id} className="min-w-0 text-xl font-extrabold">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Cerrar ventana" className="btn-icon"><X size={20} /></button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800 px-5 py-4">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-1">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-zinc-200 px-6 py-4 dark:border-zinc-800">{footer}</div>}
       </div>
-    </div>
+    </dialog>
   )
 }

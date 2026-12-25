@@ -1,3 +1,4 @@
+import { Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 type Theme = 'light' | 'dark'
@@ -15,7 +16,7 @@ function apply(theme: Theme) {
   }
 }
 
-/** Botón claro/oscuro. Pensado para ir sobre la barra negra de marca. */
+/** Botón claro/oscuro.  */
 export default function ThemeToggle({ tr = (s) => s }: { tr?: (texto: string) => string }) {
   const [theme, setTheme] = useState<Theme>(current)
 
@@ -34,9 +35,9 @@ export default function ThemeToggle({ tr = (s) => s }: { tr?: (texto: string) =>
       onClick={toggle}
       title={tr(theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro')}
       aria-label={tr('Cambiar tema')}
-      className="rounded-md bg-white/10 p-2 text-base leading-none hover:bg-white/20"
+      className="btn-icon"
     >
-      {theme === 'dark' ? '☀️' : '🌙'}
+      {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
     </button>
   )
 }

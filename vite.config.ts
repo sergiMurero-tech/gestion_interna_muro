@@ -25,7 +25,7 @@ export default defineConfig({
       },
       workbox: {
         // The injury-report template and app shell should work offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,pdf}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,pdf}', '**/archivo-latin-wdth-normal*.woff2'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/api/],
       },

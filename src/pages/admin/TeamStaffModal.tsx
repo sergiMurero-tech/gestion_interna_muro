@@ -76,7 +76,7 @@ export default function TeamStaffModal({ team, onClose }: Props) {
                 )}
                 <div>
                   <div className="text-sm font-medium">{m.nombre}</div>
-                  <div className="text-xs text-gold">{m.cargo}</div>
+                  <div className="text-xs text-accent">{m.cargo}</div>
                 </div>
               </div>
               <div className="flex gap-2">

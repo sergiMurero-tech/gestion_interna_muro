@@ -21,7 +21,7 @@ export default function SponsorsMarquee() {
   const loop = [...items, ...items]
 
   return (
-    <div className="group relative overflow-hidden">
+    <div className="group relative mb-10 overflow-hidden border-b border-white/10 pb-8">
       <div className="marquee-track flex items-center gap-8 py-2 group-hover:[animation-play-state:paused]">
         {loop.map((p, i) => {
           const inner = p.logo_url ? (

@@ -112,7 +112,7 @@ export default function InscripcionForm({ temporada, inscripcion, plantilla, ren
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <h1 className="text-2xl font-bold">
+      <h1 className="title">
         {t(inscripcion ? 'Corregir solicitud' : renueva ? 'Renovar' : 'Nueva solicitud')} · {temporada.nombre}
       </h1>
       {inscripcion?.estado === 'correccion' && inscripcion.mensaje_club && (
@@ -125,9 +125,9 @@ export default function InscripcionForm({ temporada, inscripcion, plantilla, ren
         </p>
       )}
 
-      <fieldset className="card p-5">
+      <fieldset className="card p-5 sm:p-7">
         <legend className="sr-only">{t('Jugador o jugadora')}</legend>
-        <h2 className="mb-3 text-lg font-semibold">{t('Jugador o jugadora')}</h2>
+        <h2 className="mb-3 text-lg font-bold">{t('Jugador o jugadora')}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo label={t('Nombre')} required {...campo('nombre')} />
           <Campo label={t('Apellidos')} required {...campo('apellidos')} />
@@ -158,10 +158,10 @@ export default function InscripcionForm({ temporada, inscripcion, plantilla, ren
       </fieldset>
 
       {contactos.map((c, i) => (
-        <fieldset key={i} className="card p-5">
+        <fieldset key={i} className="card p-5 sm:p-7">
           <legend className="sr-only">{t('Contacto')} {i + 1}</legend>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-lg font-bold">
               {t(menor ? 'Padre, madre o tutor' : 'Contacto')} {contactos.length > 1 ? i + 1 : ''}
             </h2>
             {i > 0 && (
@@ -205,7 +205,7 @@ export default function InscripcionForm({ temporada, inscripcion, plantilla, ren
         </button>
       )}
 
-      <div className="card p-5">
+      <div className="card p-5 sm:p-7">
         <label className="block">
           <span className="label">{t('Comentarios para el club (opcional)')}</span>
           <textarea className="input" rows={3} maxLength={1000} {...campo('comentarios')} />
@@ -215,9 +215,9 @@ export default function InscripcionForm({ temporada, inscripcion, plantilla, ren
         </p>
       </div>
 
-      <div className="card space-y-5 p-5 text-sm">
+      <div className="card space-y-7 p-5 text-sm sm:p-7">
         <div>
-          <h2 className="mb-2 text-lg font-semibold">{t('Protección de datos')}</h2>
+          <h2 className="mb-2 text-lg font-bold">{t('Protección de datos')}</h2>
           <TextoLegal original={temporada.texto_privacidad} traduccion={legal?.privacidad} />
           <label className="mt-3 flex items-start gap-2 font-medium">
             <input type="checkbox" required className="mt-0.5" checked={privacidad} onChange={(e) => setPrivacidad(e.target.checked)} />
@@ -227,13 +227,13 @@ export default function InscripcionForm({ temporada, inscripcion, plantilla, ren
           </label>
         </div>
         <fieldset>
-          <legend className="mb-2 text-lg font-semibold">{t('Uso de la imagen')}</legend>
+          <legend className="mb-2 text-lg font-bold">{t('Uso de la imagen')}</legend>
           <TextoLegal original={temporada.texto_imagen} traduccion={legal?.imagen} />
-          <div className="mt-3 flex gap-6 font-medium">
-            <label className="flex items-center gap-2">
+          <div className="mt-4 flex flex-col gap-2 font-medium sm:flex-row">
+            <label className="flex min-h-[2.75rem] flex-1 cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-300 px-4 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10 dark:border-zinc-700 dark:has-[:checked]:border-gold">
               <input type="radio" name="imagen" required checked={imagen === true} onChange={() => setImagen(true)} /> {t('Sí, autorizo')}
             </label>
-            <label className="flex items-center gap-2">
+            <label className="flex min-h-[2.75rem] flex-1 cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-300 px-4 transition has-[:checked]:border-gold has-[:checked]:bg-gold/10 dark:border-zinc-700 dark:has-[:checked]:border-gold">
               <input type="radio" name="imagen" required checked={imagen === false} onChange={() => setImagen(false)} /> {t('No autorizo')}
             </label>
           </div>

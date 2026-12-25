@@ -96,7 +96,7 @@ export default function WebPatrocinadoresPage() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Patrocinadores</h1>
+        <h1 className="title">Patrocinadores</h1>
         <button className="btn-primary" onClick={openNew}>
           + Nuevo
         </button>

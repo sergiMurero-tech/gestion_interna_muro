@@ -177,7 +177,7 @@ export default function WebNoticiasPage() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Noticias</h1>
+        <h1 className="title">Noticias</h1>
         <button className="btn-primary" onClick={openNew}>
           + Nueva
         </button>
@@ -191,7 +191,7 @@ export default function WebNoticiasPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="truncate font-medium">{n.titulo}</span>
                 {n.destacada && (
-                  <span className="rounded-full bg-gold/20 px-2 py-0.5 text-xs text-gold">Destacada</span>
+                  <span className="rounded-full bg-gold/20 px-2 py-0.5 text-xs text-accent">Destacada</span>
                 )}
                 {n.publicada ? (
                   <span className="rounded-full bg-green-600/20 px-2 py-0.5 text-xs text-green-400">Publicada</span>
@@ -285,7 +285,7 @@ export default function WebNoticiasPage() {
             <div className="space-y-1">
               {form.adjuntos.map((a, i) => (
                 <div key={a.url + i} className="flex items-center justify-between gap-2 rounded-md bg-zinc-100 dark:bg-zinc-800/50 px-3 py-1.5">
-                  <a href={a.url} target="_blank" rel="noreferrer" className="truncate text-sm text-gold hover:underline">
+                  <a href={a.url} target="_blank" rel="noreferrer" className="truncate text-sm text-accent hover:underline">
                     {a.nombre}
                   </a>
                   <button

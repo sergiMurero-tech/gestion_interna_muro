@@ -26,7 +26,7 @@ export default function TeamsPage() {
 
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-bold">Equipos</h1>
+      <h1 className="mb-4 title">Equipos</h1>
       {teams.length === 0 ? (
         <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">
           {isAdmin

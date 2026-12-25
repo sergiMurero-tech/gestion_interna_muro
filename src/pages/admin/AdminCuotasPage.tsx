@@ -123,7 +123,7 @@ export default function AdminCuotasPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Cuotas</h1>
+        <h1 className="title">Cuotas</h1>
         {temporada && (
           <div className="flex flex-wrap gap-2">
             <button

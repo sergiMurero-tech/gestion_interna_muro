@@ -40,7 +40,7 @@ export default function DirectivaPage() {
               )}
               <div className="p-4">
                 <h2 className="font-bold text-zinc-900 dark:text-white">{d.nombre}</h2>
-                <p className="text-sm text-gold">{d.cargo}</p>
+                <p className="text-sm text-accent">{d.cargo}</p>
                 {d.descripcion && <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{d.descripcion}</p>}
               </div>
             </div>
