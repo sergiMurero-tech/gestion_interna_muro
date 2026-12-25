@@ -45,6 +45,7 @@ with c (orden, bloque, comprobacion, ok) as (
       and not coalesce(has_table_privilege('authenticated', to_regclass('public.pago_tarjetas'), 'select'), true)),
   (63, 'G. Pago con tarjeta (0016)', 'Solo el servidor puede cobrar', coalesce(has_function_privilege('service_role', to_regprocedure('public.tomar_cobros(boolean,integer)'), 'execute')
       and not has_function_privilege('authenticated', to_regprocedure('public.tomar_cobros(boolean,integer)'), 'execute')
-      and not has_function_privilege('authenticated', to_regprocedure('public.confirmar_pago(uuid,text,integer,boolean)'), 'execute'), false))
+      and not has_function_privilege('authenticated', to_regprocedure('public.confirmar_pago(uuid,text,integer,boolean)'), 'execute'), false)),
+  (70, 'H. Autorizar los plazos (0017)', 'No se paga la reserva sin autorizar', coalesce((select prosrc like '%autorizar también los plazos%' from pg_proc where oid = to_regprocedure('public.iniciar_pago(uuid,uuid,boolean,numeric)')), false))
 )
 select bloque, comprobacion, case when ok then 'OK' else 'FALTA' end as resultado from c order by orden;

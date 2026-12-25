@@ -124,14 +124,14 @@ export default function AdminCuotasPage() {
   }
 
   const generar = async () => {
-    if (!(await confirmar('¿Generar los recibos?', { detalle: `Solicitudes aceptadas sin recibos: ${sinRecibo.length}. Se avisará a las familias por correo.`, boton: 'Generar y avisar' }))) return
+    if (!(await confirmar('¿Generar los recibos?', { detalle: `Solicitudes aceptadas sin recibos: ${sinRecibo.length}. Se avisará a las familias por correo en unos minutos.`, boton: 'Generar y avisar' }))) return
     rpc('generar_recibos', { p_temporada: temporadaId }, (d) => {
       const { generadas, sin_cuota } = d as { generadas: number; sin_cuota: number }
       return `Solicitudes con recibos nuevos: ${generadas}.${sin_cuota ? ` Sin cuota para su categoría: ${sin_cuota}. Si les toca pagar, añádela en Configurar.` : ''}`
     })
   }
   const recordar = async () => {
-    if (!(await confirmar('¿Recordar los pagos?', { detalle: 'Se enviará un correo a las familias con pagos fuera de plazo.', boton: 'Enviar correos' }))) return
+    if (!(await confirmar('¿Recordar los pagos?', { detalle: 'Se enviará un correo a las familias con pagos fuera de plazo. Sale en unos minutos.', boton: 'Enviar correos' }))) return
     rpc('recordar_cuotas', { p_temporada: temporadaId }, (d) =>
       d ? `Recordatorios preparados: ${d}. Saldrán en unos minutos.` : 'No hay nadie a quien avisar, o ya se les avisó en los últimos 7 días.')
   }
@@ -251,6 +251,7 @@ export default function AdminCuotasPage() {
                       {pago?.estado === 'cobrando' && <span className="etiqueta-oro">Cobrándose</span>}
                       {r.estado === 'pendiente' && r.cobro_error && <span className={`badge ${ESTADOS_COBRO.vencido.clase}`}>Cobro fallido</span>}
                       {pago?.prueba && <span className="etiqueta-gris">Prueba</span>}
+                      {r.estado === 'pendiente' && r.tipo === 'cuota' && config?.tarjeta_activa && !tarjeta && <span className="etiqueta-gris">Sin autorizar</span>}
                     </>}
                     detalle={<>
                       {r.concepto} · {r.pagado_el ? `${METODOS[r.metodo ?? 'otro']}, ${fechaEs(r.pagado_el)}` : `hasta el ${fechaEs(r.vence)}`} · {referencia(r)}
@@ -457,7 +458,7 @@ function SueltoModal({ aceptadas, onClose, onDone }: ModalProps & { aceptadas: I
             <input type="date" className="input" value={f.vence} onChange={(e) => setF({ ...f, vence: e.target.value })} />
           </label>
         </div>
-        <p className="text-zinc-600 dark:text-zinc-400">Se avisará a la familia por correo.</p>
+        <p className="text-zinc-600 dark:text-zinc-400">Se avisará a la familia por correo en unos minutos.</p>
         {error && <p role="alert" className="alert-error">{error}</p>}
       </div>
     </Modal>
@@ -557,7 +558,7 @@ function ConfigModal({ temporada, categorias, temporadaId, config, hayRecibos, o
         <div>
           <label className="flex items-start gap-3">
             <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={tarjeta} onChange={(e) => setTarjeta(e.target.checked)} />
-            <span><strong>Pago con tarjeta en la web.</strong> Las familias pagan con Stripe y pueden dejar la tarjeta para que los plazos se cobren solos en su fecha límite.</span>
+            <span><strong>Pago con tarjeta en la web.</strong> Las familias pagan con Stripe y, al pagar la reserva, autorizan los plazos, que se cobran solos en su fecha límite.</span>
           </label>
           <p className="mt-1 pl-8 text-xs text-zinc-600 dark:text-zinc-400">Márcalo solo cuando Stripe esté conectado. Si lo desmarcas, no se cobra nada más.</p>
         </div>
@@ -567,7 +568,7 @@ function ConfigModal({ temporada, categorias, temporadaId, config, hayRecibos, o
           <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">A partir del segundo hijo inscrito con el mismo correo. El primero paga la cuota completa.</span>
         </label>
         <label className="block">
-          <span className="label">Cómo pagar (lo leen las familias)</span>
+          <span className="label">Cómo pagar (lo leen las familias{tarjeta && ' solo si desactivas el pago con tarjeta'})</span>
           <textarea className="input" rows={4} placeholder="Número de cuenta, Bizum… Pide que pongan la referencia del recibo en el concepto." value={instrucciones} onChange={(e) => setInstrucciones(e.target.value)} />
         </label>
         {error && <p role="alert" className="alert-error">{error}</p>}

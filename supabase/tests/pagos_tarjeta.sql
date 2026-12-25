@@ -25,7 +25,7 @@ select t_ok('tope: la cuota más alta menos la reserva', condiciones_cobro(:'i',
 select t_error('no acepta un tope distinto del que se enseña', format('select iniciar_pago(%L,%L,true,999)', :'i', :'r'), 'han cambiado');
 select iniciar_pago(:'i', :'r', true, 300) ->> 'pago' as p \gset
 select t_ok('un segundo intento reutiliza el mismo pago', iniciar_pago(:'i', :'r', true, 300) ->> 'pago' = :'p');
-select t_ok('avisa si pide otra cosa', (iniciar_pago(:'i', :'r', false, null) ->> 'igual')::boolean = false);
+select t_error('no se paga la reserva sin autorizar los plazos', format('select iniciar_pago(%L,%L,false,null)', :'i', :'r'), 'autorizar también');
 select t_error('la familia no ve la tabla de pagos completa', 'select datos from pagos', 'permission denied');
 select t_ok('ni sus filas', (select count(*)=0 from pagos));
 select t_error('la familia no se confirma el pago', format($$select confirmar_pago(%L,'x',5000,false)$$, :'p'), 'permission denied');

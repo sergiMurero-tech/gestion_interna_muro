@@ -209,6 +209,7 @@ function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
         plantilla={lista[0] ?? null}
         renueva={editando ? null : renueva}
         email={email}
+        pagos={editando ? null : pagos.find((p) => p.temporada_id === temporadaForm.id) ?? null}
         onCancel={() => setEditando(undefined)}
         onDone={async () => {
           await load()
@@ -240,8 +241,15 @@ function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
         <p className="alert-ok mb-4">
           {t('Solicitud enviada.')} {t(lista.some((i) => i.estado === 'enviada' && documentosQueFaltan(i, requeridos, documentos).length > 0)
             ? 'Ahora sube los documentos que faltan, más abajo.'
-            : 'Entra aquí con tu correo para ver la respuesta del club.')}
-          {recibos.some((r) => r.tipo === 'reserva' && r.estado === 'pendiente') && ` ${t('No olvides pagar la reserva de plaza.')}`}
+            : 'Entra aquí con tu correo para ver la respuesta del club.')}{' '}
+          {t('Te enviaremos un correo de confirmación. Puede tardar unos minutos; mira también en spam.')}
+        </p>
+      )}
+      {ok && recibos.some((r) => r.tipo === 'reserva' && r.estado === 'pendiente') && (
+        <p className="alert-info mb-4 font-semibold">
+          {t(pagos.some((p) => p.tarjeta_activa && p.temporada_id === abierta?.id)
+            ? 'Falta un paso: paga la reserva de plaza y autoriza los plazos.'
+            : 'No olvides pagar la reserva de plaza.')}
         </p>
       )}
       {avisoPago === 'mirando' && <p role="status" className="alert-info mb-4">{t('Comprobando el pago…')}</p>}

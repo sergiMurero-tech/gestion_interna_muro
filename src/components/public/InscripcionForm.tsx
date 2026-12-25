@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useIdioma } from '../../lib/idioma'
-import { categoriaOrientativa, esMenor } from '../../lib/inscripciones'
-import type { ContactoFamiliar, Inscripcion, Temporada } from '../../types/db'
+import { categoriaOrientativa, esMenor, normaliza } from '../../lib/inscripciones'
+import type { ContactoFamiliar, Inscripcion, Temporada, TemporadaPagos } from '../../types/db'
 
 interface Props {
   temporada: Temporada
@@ -13,6 +13,8 @@ interface Props {
   /** Solicitud de otra temporada que se renueva: rellena los datos del jugador. */
   renueva: Inscripcion | null
   email: string
+  /** Cómo se paga la temporada, para avisarlo antes de enviar. Null al corregir. */
+  pagos: TemporadaPagos | null
   onDone: () => void
   onCancel: () => void
 }
@@ -62,8 +64,8 @@ const contactoVacio = (email = ''): ContactoFamiliar => ({
   email,
 })
 
-export default function InscripcionForm({ temporada, inscripcion, plantilla, renueva, email, onDone, onCancel }: Props) {
-  const { lang, t, tr } = useIdioma()
+export default function InscripcionForm({ temporada, inscripcion, plantilla, renueva, email, pagos, onDone, onCancel }: Props) {
+  const { lang, t, tr, dinero } = useIdioma()
   const jugador = inscripcion ?? renueva
   const familia = jugador ?? plantilla
   const [d, setD] = useState({
@@ -92,6 +94,9 @@ export default function InscripcionForm({ temporada, inscripcion, plantilla, ren
   const legal = lang === 'es' ? undefined : temporada.traducciones?.[lang]
   const menor = esMenor(d.fecha_nacimiento)
   const categoria = d.fecha_nacimiento ? categoriaOrientativa(d.fecha_nacimiento, temporada.nombre) : ''
+  // La reserva solo se pide si la categoría tiene cuota (Amateur, por ejemplo, no).
+  const avisarPago = pagos?.tarjeta_activa && pagos.reserva > 0 && categoria
+    && pagos.cuotas.some((c) => ['', normaliza(categoria)].includes(normaliza(c.categoria)))
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -240,6 +245,11 @@ export default function InscripcionForm({ temporada, inscripcion, plantilla, ren
         </fieldset>
       </div>
 
+      {avisarPago && (
+        <p className="alert-info">
+          {t('Después de enviarla tendrás que pagar con tarjeta la reserva de plaza ({importe}) y autorizar el cobro de los plazos. Ten la tarjeta a mano.', { importe: dinero(pagos.reserva) })}
+        </p>
+      )}
       {error && <p role="alert" className="alert-error">{tr(error)}</p>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" className="btn-secondary" onClick={onCancel}>{t('Cancelar')}</button>

@@ -35,6 +35,9 @@ export default function CuotasFamilia({ inscripcion, recibos, config, tarjeta, o
   const pendientes = lista.filter((r) => r.estado === 'pendiente')
   const conTarjeta = !!config?.tarjeta_activa && inscripcion.estado !== 'rechazada'
   const plazosPendientes = pendientes.filter((r) => r.tipo === 'cuota')
+  // Quedan plazos por cobrar y ninguna tarjeta donde hacerlo. Con la reserva pendiente se autorizan al pagarla.
+  const faltaAutorizar = conTarjeta && !tarjeta && inscripcion.cuota_especial !== 0 && !pendientes.some((r) => r.tipo === 'reserva') && (
+    lista.some((r) => r.tipo === 'cuota') ? plazosPendientes.some((r) => r.vence > hoyIso()) : lista.some((r) => r.tipo === 'reserva'))
 
   async function abrir(recibo: Recibo | null) {
     setBusy(true)
@@ -103,7 +106,7 @@ export default function CuotasFamilia({ inscripcion, recibos, config, tarjeta, o
           <CreditCard size={18} aria-hidden="true" className="shrink-0" />
           {quitando ? (
             <>
-              <span className="min-w-0 flex-1 basis-48">{t('Si quitas la tarjeta, tendrás que pagar tú cada plazo.')}</span>
+              <span className="min-w-0 flex-1 basis-48">{t('Si quitas la tarjeta, los plazos quedan sin autorizar y tendrás que poner otra.')}</span>
               <button className="btn-secondary" disabled={quitando === 'quitando'} onClick={() => setQuitando(null)}>{t('Cancelar')}</button>
               <button className="btn-danger" disabled={quitando === 'quitando'} onClick={quitar}>{t('Quitar tarjeta')}</button>
             </>
@@ -116,16 +119,22 @@ export default function CuotasFamilia({ inscripcion, recibos, config, tarjeta, o
           )}
         </div>
       )}
-      {conTarjeta && !tarjeta && plazosPendientes.some((r) => r.vence > hoyIso()) && (
-        <button className="btn-secondary mt-1" disabled={busy} onClick={() => abrir(null)}>
-          <CreditCard size={17} aria-hidden="true" /> {t('Guardar una tarjeta para que se cobre sola')}
-        </button>
+      {faltaAutorizar && (
+        <div className="alert-info mt-1 flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 flex-1 basis-56">{t('Falta autorizar el cobro de los plazos en una tarjeta.')}</span>
+          <button className="btn-primary" disabled={busy} onClick={() => abrir(null)}>
+            <CreditCard size={17} aria-hidden="true" /> {t('Autorizar los plazos')}
+          </button>
+        </div>
       )}
       {error && <p role="alert" className="alert-error mt-3">{tr(error)}</p>}
 
-      {pendientes.length > 0 && config?.instrucciones && (
+      {pendientes.length > 0 && conTarjeta && (
+        <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-300">{t('¿No puedes pagar con tarjeta? Habla con el club.')}</p>
+      )}
+      {pendientes.length > 0 && !conTarjeta && config?.instrucciones && (
         <p className="mt-3 whitespace-pre-line rounded-xl bg-zinc-500/10 p-3 text-sm">
-          <strong>{t(conTarjeta ? 'Si prefieres pagar de otra forma:' : 'Cómo pagar:')}</strong> {config.instrucciones}
+          <strong>{t('Cómo pagar:')}</strong> {config.instrucciones}
         </p>
       )}
       {pago && (
@@ -136,7 +145,7 @@ export default function CuotasFamilia({ inscripcion, recibos, config, tarjeta, o
           plazos={lista.some((r) => r.tipo === 'cuota')
             ? plazosPendientes.filter((r) => r.id !== pago.recibo?.id).map((r) => ({ nombre: r.concepto, vence: r.vence }))
             : config?.plazos ?? []}
-          ofrecer={pago.tope > 0 && (!pago.recibo || !tarjeta)}
+          autorizar={pago.tope > 0 && (!pago.recibo || (!tarjeta && pago.recibo.tipo !== 'suelto'))}
           onClose={() => setPago(null)}
           onPagado={async () => { setPago(null); await onChange() }}
         />
@@ -145,12 +154,13 @@ export default function CuotasFamilia({ inscripcion, recibos, config, tarjeta, o
   )
 }
 
-function PagarModal({ recibo, tope, inscripcion, plazos, ofrecer, onClose, onPagado }: {
+function PagarModal({ recibo, tope, inscripcion, plazos, autorizar, onClose, onPagado }: {
   recibo: Recibo | null
   tope: number
   inscripcion: Inscripcion
   plazos: { nombre: string; vence: string }[]
-  ofrecer: boolean
+  /** Los plazos que quedan se autorizan en el mismo paso; no se puede pagar sin hacerlo. */
+  autorizar: boolean
   onClose: () => void
   onPagado: () => void
 }) {
@@ -158,10 +168,10 @@ function PagarModal({ recibo, tope, inscripcion, plazos, ofrecer, onClose, onPag
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function ir(guardar: boolean) {
+  async function ir() {
     setBusy(true)
     setError(null)
-    const r = await pedirPago({ accion: 'pagar', inscripcion: inscripcion.id, recibo: recibo?.id, guardar, tope: guardar ? tope : undefined, idioma: lang })
+    const r = await pedirPago({ accion: 'pagar', inscripcion: inscripcion.id, recibo: recibo?.id, guardar: autorizar, tope: autorizar ? tope : undefined, idioma: lang })
     // El botón sigue bloqueado mientras se abre la página de Stripe.
     if (r.url) return window.location.assign(r.url)
     setBusy(false)
@@ -176,24 +186,18 @@ function PagarModal({ recibo, tope, inscripcion, plazos, ofrecer, onClose, onPag
       onClose={onClose}
       footer={
         <>
-          {recibo && (
-            <button className={ofrecer ? 'btn-secondary' : 'btn-primary'} disabled={busy} onClick={() => ir(false)}>
-              {ofrecer ? t('Pagar solo {importe}', { importe: dinero(recibo.importe) }) : t('Pagar')}
-            </button>
-          )}
-          {ofrecer && (
-            <button className="btn-primary" disabled={busy} onClick={() => ir(true)}>
-              {t(recibo ? 'Pagar y autorizar los plazos' : 'Guardar y autorizar los plazos')}
-            </button>
-          )}
+          <button className="btn-secondary" disabled={busy} onClick={onClose}>{t('Cancelar')}</button>
+          <button className="btn-primary" disabled={busy} onClick={ir}>
+            {t(!autorizar ? 'Pagar' : recibo ? 'Pagar y autorizar los plazos' : 'Guardar y autorizar los plazos')}
+          </button>
         </>
       }
     >
       <div className="space-y-4">
         <p className="text-zinc-600 dark:text-zinc-300">{inscripcion.nombre} {inscripcion.apellidos}</p>
-        {ofrecer && (
+        {autorizar && (
           <section className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-700">
-            <h3 className="font-bold">{t(recibo ? 'Deja la tarjeta y olvídate de los siguientes plazos' : 'Los plazos se cobrarán solos')}</h3>
+            <h3 className="font-bold">{t('Los plazos se cobrarán solos')}</h3>
             <ul className="my-2 list-disc space-y-1 pl-5">
               {plazos.map((p, k) => <li key={k}>{t('{plazo}: a partir del {fecha}', { plazo: tr(p.nombre), fecha: fechaEs(p.vence) })}</li>)}
             </ul>

@@ -79,7 +79,7 @@ export default function AdminInscripcionesPage() {
 
   async function recordar() {
     setInfo(null)
-    if (!(await confirmar('¿Recordar los documentos?', { detalle: 'Se enviará un correo a las familias con documentos pendientes.', boton: 'Enviar correos' }))) return
+    if (!(await confirmar('¿Recordar los documentos?', { detalle: 'Se enviará un correo a las familias con documentos pendientes. Sale en unos minutos.', boton: 'Enviar correos' }))) return
     const { data, error: err } = await supabase.rpc('recordar_documentos', { p_temporada: temporadaId })
     if (err) return setError(err.message)
     setInfo(
@@ -389,7 +389,7 @@ function RevisionModal({ inscripcion: i, temporada, equipos, parecidos: porNombr
               <span className="label">Mensaje para la familia</span>
               <textarea className="input" rows={3} value={mensaje} onChange={(e) => setMensaje(e.target.value)} />
             </label>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">Al cambiar la decisión se avisa a la familia por correo. El mensaje lo leerá dentro del portal.</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Al cambiar la decisión se avisa a la familia por correo, que puede tardar unos 5 minutos en salir. El mensaje lo leerá dentro del portal.</p>
           </div>
         )}
 

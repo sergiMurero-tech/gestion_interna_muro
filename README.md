@@ -110,7 +110,7 @@ Sin la tarjeta activada, la app **no cobra**: la familia ve los importes, las fe
 
 ### Pago con tarjeta
 
-Requiere `0016_pagos_tarjeta.sql`, la función `supabase/functions/pagos` y volver a desplegar `enviar-avisos`. Los números de tarjeta se escriben en la página de Stripe; aquí solo se guarda una referencia y los 4 últimos dígitos.
+Requiere `0016_pagos_tarjeta.sql` y `0017_autorizar_plazos.sql`, la función `supabase/functions/pagos` y volver a desplegar `enviar-avisos`. Los números de tarjeta se escriben en la página de Stripe; aquí solo se guarda una referencia y los 4 últimos dígitos.
 
 1. En Stripe, con el **modo de prueba** activado: *Desarrolladores → Claves de API*, copia la clave secreta (`sk_test_…`).
 2. Supabase → *Edge Functions*: crea `pagos` con `index.ts` y **desactiva “Verify JWT”**. Actualiza también `enviar-avisos`.
@@ -125,6 +125,8 @@ Cómo cobra los plazos: 5 días antes sale un correo con el importe y la fecha, 
 
 - Un recibo solo puede tener un intento de pago a la vez: lo impide la base de datos. Si se corta la conexión, se repite la misma orden, que Stripe no cobra dos veces.
 - Las devoluciones se hacen en Stripe; el recibo se actualiza solo. *Cuotas* muestra en rojo los cobros que hay que revisar o devolver.
+- La reserva y los plazos no se pagan sin autorizar los que queden: lo exige la base de datos. Los recibos sueltos sí se pagan aparte. La familia puede retirar la tarjeta; entonces se le pide otra y *Cuotas* marca los plazos como *Sin autorizar*.
+- A quien no pueda pagar con tarjeta se le cobra fuera de la web y se marca el recibo como pagado.
 - Desmarcar *Pago con tarjeta* detiene los cobros automáticos de esa temporada.
 
 ### Renovaciones
