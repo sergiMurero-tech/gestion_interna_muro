@@ -17,14 +17,16 @@ export default function SponsorsMarquee() {
 
   if (items.length === 0) return null
 
-  // Con pocos no hace falta que se muevan. Con más, se duplica la lista para que el bucle no dé saltos.
-  const quietos = items.length <= 5
-  const loop = quietos ? items : [...items, ...items]
+  // Se repite la lista hasta llenar pantallas anchas y luego se duplica: así el bucle no deja huecos ni da saltos.
+  const vuelta = Array.from({ length: Math.ceil(12 / items.length) }, () => items).flat()
+  const loop = [...vuelta, ...vuelta]
 
   return (
     <div className="group relative mb-10 overflow-hidden border-b border-white/10 pb-8">
-      <div className={`flex items-center gap-x-10 gap-y-4 py-2 ${quietos ? 'flex-wrap' : 'marquee-track group-hover:[animation-play-state:paused]'}`}>
+      <div className="marquee-track flex w-max items-center py-2 group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused]" style={{ animationDuration: `${vuelta.length * 3.5}s` }}>
         {loop.map((p, i) => {
+          // Las copias son decorativas: ni se leen ni se recorren con el teclado.
+          const oculto = i < items.length ? {} : { 'aria-hidden': true, tabIndex: -1 }
           const inner = p.logo_url ? (
             <img
               src={p.logo_url}
@@ -36,11 +38,11 @@ export default function SponsorsMarquee() {
             <span className="whitespace-nowrap text-sm font-semibold text-zinc-300">{p.nombre}</span>
           )
           return p.enlace ? (
-            <a key={i} href={p.enlace} target="_blank" rel="noreferrer" className="shrink-0">
+            <a key={i} href={p.enlace} target="_blank" rel="noreferrer" className="shrink-0 pr-10" {...oculto}>
               {inner}
             </a>
           ) : (
-            <span key={i} className="shrink-0">
+            <span key={i} className="shrink-0 pr-10" {...oculto}>
               {inner}
             </span>
           )
