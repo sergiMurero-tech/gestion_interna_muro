@@ -1,3 +1,5 @@
+import { avisar, confirmar } from '../../../components/Dialogos'
+import { Avatar, BotonEliminar, Encabezado, Fila, Lista } from '../../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import type { Patrocinador } from '../../../types/db'
@@ -85,9 +87,9 @@ export default function WebPatrocinadoresPage() {
   }
 
   async function remove(p: Patrocinador) {
-    if (!confirm(`¿Eliminar el patrocinador "${p.nombre}"?`)) return
+    if (!(await confirmar(`¿Eliminar a ${p.nombre}?`, { boton: 'Eliminar', peligro: true }))) return
     const { error: err } = await supabase.from('patrocinadores').delete().eq('id', p.id)
-    if (err) return alert(err.message)
+    if (err) return avisar(err.message)
     load()
   }
 
@@ -95,49 +97,25 @@ export default function WebPatrocinadoresPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="title">Patrocinadores</h1>
-        <button className="btn-primary" onClick={openNew}>
-          + Nuevo
-        </button>
-      </div>
+      <Encabezado volver={{ to: '/gestion/web', texto: 'Página web' }} titulo="Patrocinadores" texto="Salen en el pie de la web y en su propia página.">
+        <button className="btn-primary" onClick={openNew}>+ Nuevo patrocinador</button>
+      </Encabezado>
 
-      <div className="card divide-y divide-zinc-200 dark:divide-zinc-800">
-        {items.length === 0 && <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No hay patrocinadores.</p>}
+      <Lista vacia={items.length === 0 && 'Todavía no hay patrocinadores.'}>
         {items.map((p) => (
-          <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="flex min-w-0 items-center gap-3">
-              {p.logo_url ? (
-                <img src={p.logo_url} alt="" className="h-12 w-12 rounded-lg border border-zinc-300 dark:border-zinc-700 object-contain" />
-              ) : (
-                <div className="grid h-12 w-12 place-items-center rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 text-xs text-zinc-500">
-                  sin
-                </div>
-              )}
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate font-medium">{p.nombre}</span>
-                  {!p.visible && (
-                    <span className="rounded-full bg-zinc-700/50 px-2 py-0.5 text-xs text-zinc-500 dark:text-zinc-400">Oculto</span>
-                  )}
-                </div>
-                <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                  orden {p.orden}
-                  {p.enlace ? ` · ${p.enlace}` : ''}
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button className="btn-secondary" onClick={() => openEdit(p)}>
-                Editar
-              </button>
-              <button className="btn-danger" onClick={() => remove(p)}>
-                Eliminar
-              </button>
-            </div>
-          </div>
+          <Fila
+            key={p.id}
+            compacta
+            imagen={<Avatar logo src={p.logo_url} nombre={p.nombre} />}
+            titulo={p.nombre}
+            etiquetas={!p.visible && <span className="etiqueta-gris">Oculto</span>}
+            detalle={p.enlace}
+          >
+            <button className="btn-secondary" onClick={() => openEdit(p)}>Editar</button>
+            <BotonEliminar que={p.nombre} onClick={() => remove(p)} />
+          </Fila>
         ))}
-      </div>
+      </Lista>
 
       <Modal
         open={open}
@@ -154,46 +132,46 @@ export default function WebPatrocinadoresPage() {
           </>
         }
       >
-        <div className="space-y-3">
-          <div>
-            <label className="label">Nombre</label>
+        <div className="space-y-4">
+          <label className="block">
+            <span className="label">Nombre</span>
             <input
               className="input"
               value={form.nombre}
               onChange={(e) => setForm({ ...form, nombre: e.target.value })}
             />
-          </div>
+          </label>
           <ImageUploader
             value={form.logo_url}
             onChange={(url) => setForm({ ...form, logo_url: url })}
             folder="patrocinadores"
             label="Logo"
           />
-          <div>
-            <label className="label">Enlace</label>
+          <label className="block">
+            <span className="label">Enlace</span>
             <input
               className="input"
               placeholder="https://…"
               value={form.enlace}
               onChange={(e) => setForm({ ...form, enlace: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Orden</label>
+          </label>
+          <label className="block">
+            <span className="label">Posición (la 1 sale antes que la 2)</span>
             <input
               type="number"
               className="input"
               value={form.orden}
               onChange={(e) => setForm({ ...form, orden: Number(e.target.value) })}
             />
-          </div>
-          <label className="flex items-center gap-2">
+          </label>
+          <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={form.visible}
               onChange={(e) => setForm({ ...form, visible: e.target.checked })}
             />
-            <span className="text-sm">Visible</span>
+            <span>Visible</span>
           </label>
           {error && <p className="alert-error">{error}</p>}
         </div>

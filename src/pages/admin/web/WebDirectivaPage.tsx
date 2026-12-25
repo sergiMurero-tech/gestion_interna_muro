@@ -1,3 +1,5 @@
+import { avisar, confirmar } from '../../../components/Dialogos'
+import { Avatar, BotonEliminar, Encabezado, Fila, Lista } from '../../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import type { Directivo } from '../../../types/db'
@@ -85,9 +87,9 @@ export default function WebDirectivaPage() {
   }
 
   async function remove(d: Directivo) {
-    if (!confirm(`¿Eliminar a "${d.nombre}"?`)) return
+    if (!(await confirmar(`¿Eliminar a ${d.nombre}?`, { boton: 'Eliminar', peligro: true }))) return
     const { error: err } = await supabase.from('directiva').delete().eq('id', d.id)
-    if (err) return alert(err.message)
+    if (err) return avisar(err.message)
     load()
   }
 
@@ -95,47 +97,22 @@ export default function WebDirectivaPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="title">Directiva</h1>
-        <button className="btn-primary" onClick={openNew}>
-          + Nuevo
-        </button>
-      </div>
+      <Encabezado volver={{ to: '/gestion/web', texto: 'Página web' }} titulo="Directiva" texto="Las personas que salen en Club → Directiva.">
+        <button className="btn-primary" onClick={openNew}>+ Añadir persona</button>
+      </Encabezado>
 
-      <div className="card divide-y divide-zinc-200 dark:divide-zinc-800">
-        {items.length === 0 && <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No hay miembros de la directiva.</p>}
+      <Lista vacia={items.length === 0 && 'Todavía no hay nadie en la directiva.'}>
         {items.map((d) => (
-          <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="flex min-w-0 items-center gap-3">
-              {d.foto_url ? (
-                <img src={d.foto_url} alt="" className="h-12 w-12 rounded-full border border-zinc-300 dark:border-zinc-700 object-cover" />
-              ) : (
-                <div className="grid h-12 w-12 place-items-center rounded-full border border-dashed border-zinc-300 dark:border-zinc-700 text-xs text-zinc-500">
-                  sin
-                </div>
-              )}
-              <div className="min-w-0">
-                <div className="truncate font-medium">{d.nombre}</div>
-                <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                  {d.cargo || '—'} · orden {d.orden}
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button className="btn-secondary" onClick={() => openEdit(d)}>
-                Editar
-              </button>
-              <button className="btn-danger" onClick={() => remove(d)}>
-                Eliminar
-              </button>
-            </div>
-          </div>
+          <Fila compacta key={d.id} imagen={<Avatar src={d.foto_url} nombre={d.nombre} />} titulo={d.nombre} detalle={d.cargo}>
+            <button className="btn-secondary" onClick={() => openEdit(d)}>Editar</button>
+            <BotonEliminar que={d.nombre} onClick={() => remove(d)} />
+          </Fila>
         ))}
-      </div>
+      </Lista>
 
       <Modal
         open={open}
-        title={editId ? 'Editar miembro' : 'Nuevo miembro'}
+        title={editId ? 'Editar persona' : 'Añadir persona'}
         onClose={() => setOpen(false)}
         footer={
           <>
@@ -148,47 +125,47 @@ export default function WebDirectivaPage() {
           </>
         }
       >
-        <div className="space-y-3">
-          <div>
-            <label className="label">Nombre</label>
+        <div className="space-y-4">
+          <label className="block">
+            <span className="label">Nombre</span>
             <input
               className="input"
               value={form.nombre}
               onChange={(e) => setForm({ ...form, nombre: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Cargo</label>
+          </label>
+          <label className="block">
+            <span className="label">Cargo</span>
             <input
               className="input"
               value={form.cargo}
               onChange={(e) => setForm({ ...form, cargo: e.target.value })}
             />
-          </div>
+          </label>
           <ImageUploader
             value={form.foto_url}
             onChange={(url) => setForm({ ...form, foto_url: url })}
             folder="directiva"
             label="Foto"
           />
-          <div>
-            <label className="label">Descripción</label>
+          <label className="block">
+            <span className="label">Descripción</span>
             <textarea
               className="input"
               rows={4}
               value={form.descripcion}
               onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Orden</label>
+          </label>
+          <label className="block">
+            <span className="label">Posición (la 1 sale antes que la 2)</span>
             <input
               type="number"
               className="input"
               value={form.orden}
               onChange={(e) => setForm({ ...form, orden: Number(e.target.value) })}
             />
-          </div>
+          </label>
           {error && <p className="alert-error">{error}</p>}
         </div>
       </Modal>

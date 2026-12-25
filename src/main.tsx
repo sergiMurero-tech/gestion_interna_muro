@@ -11,7 +11,7 @@ function ConfigError() {
   return (
     <div className="flex min-h-full items-center justify-center p-4">
       <div className="card max-w-md p-6">
-        <h1 className="text-lg font-bold text-red-400">Configuración incompleta</h1>
+        <h1 className="text-lg font-bold text-red-700 dark:text-red-400">Configuración incompleta</h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
           Faltan las variables de entorno de Supabase, así que la app no puede arrancar.
         </p>

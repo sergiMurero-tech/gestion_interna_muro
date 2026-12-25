@@ -4,10 +4,12 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useIdioma } from '../../lib/idioma'
 import type { Equipo, Noticia } from '../../types/db'
+import ListaEquipos from '../../components/public/ListaEquipos'
+import TarjetaNoticia from '../../components/public/TarjetaNoticia'
 import SinFoto from '../../components/public/SinFoto'
 
 export default function PublicHome() {
-  const { t, tr, fechaLarga } = useIdioma()
+  const { t, fechaLarga } = useIdioma()
   const [noticias, setNoticias] = useState<Noticia[] | null>(null)
   const [equipos, setEquipos] = useState<Equipo[]>([])
 
@@ -54,15 +56,7 @@ export default function PublicHome() {
         )}
         {resto.length > 0 && (
           <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {resto.map((n) => (
-              <Link key={n.id} to={`/noticias/${n.slug}`} className="group">
-                {n.imagen_url
-                  ? <img src={n.imagen_url} alt="" loading="lazy" className="aspect-[16/10] w-full rounded-2xl object-cover" />
-                  : <SinFoto className="aspect-[16/10] rounded-2xl" />}
-                <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">{fechaLarga(n.fecha_publicacion)}</p>
-                <h3 className="mt-1 text-xl font-bold leading-snug decoration-gold decoration-2 underline-offset-4 group-hover:underline">{n.titulo}</h3>
-              </Link>
-            ))}
+            {resto.map((n) => <TarjetaNoticia key={n.id} noticia={n} nivel="h3" />)}
           </div>
         )}
       </section>
@@ -71,19 +65,7 @@ export default function PublicHome() {
         <section className="bg-gold text-zinc-950">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
             <Cabecera titulo={t('Nuestros equipos')} enlace="/area-deportiva" texto={t('Todos los equipos')} ver />
-            <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
-              {equipos.slice(0, 12).map((e) => (
-                <li key={e.id}>
-                  <Link to={`/area-deportiva/${e.id}`} className="group flex items-center justify-between gap-3 border-t-2 border-zinc-950 py-4">
-                    <span>
-                      <span className="block text-xl font-extrabold leading-tight [font-stretch:114%]">{e.nombre}</span>
-                      <span className="text-sm">{tr(e.categoria)}</span>
-                    </span>
-                    <ArrowRight aria-hidden="true" className="shrink-0 transition group-hover:translate-x-1" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <ListaEquipos equipos={equipos.slice(0, 12)} />
           </div>
         </section>
       )}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useIdioma } from '../../lib/idioma'
+import Pagina from '../../components/public/Pagina'
 import Spinner from '../../components/Spinner'
 
 export default function InscripcionesRedirect() {
@@ -36,19 +37,8 @@ export default function InscripcionesRedirect() {
   if (propias) return <Navigate to="/inscripciones/familias" replace />
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      {url ? (
-        <div className="card p-8 text-center text-zinc-600 dark:text-zinc-300">
-          <p className="mb-4">{t('Redirigiendo a inscripciones…')}</p>
-          <a href={url} className="btn-primary inline-block">
-            {t('Continuar a inscripciones')}
-          </a>
-        </div>
-      ) : (
-        <div className="card p-8 text-center text-zinc-500 dark:text-zinc-400">
-          {t('Las inscripciones aún no están disponibles.')}
-        </div>
-      )}
-    </div>
+    <Pagina titulo={t('Inscripciones')} texto={t(url ? 'Redirigiendo a inscripciones…' : 'Las inscripciones aún no están disponibles.')} estrecha>
+      {url && <a href={url} className="btn-primary">{t('Continuar a inscripciones')}</a>}
+    </Pagina>
   )
 }

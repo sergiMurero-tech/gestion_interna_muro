@@ -1,3 +1,6 @@
+import { confirmar } from '../../components/Dialogos'
+import { BellRing, Download, Settings2 } from 'lucide-react'
+import { Encabezado, Fila, Filtros } from '../../components/admin/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import {
@@ -101,20 +104,20 @@ export default function AdminCuotasPage() {
     setBusy(false)
   }
 
-  const generar = () => {
-    if (!confirm(`Se crearán los recibos de ${sinRecibo.length} solicitudes aceptadas y se avisará a las familias por correo. ¿Continuar?`)) return
+  const generar = async () => {
+    if (!(await confirmar('¿Generar los recibos?', { detalle: `Solicitudes aceptadas sin recibos: ${sinRecibo.length}. Se avisará a las familias por correo.`, boton: 'Generar y avisar' }))) return
     rpc('generar_recibos', { p_temporada: temporadaId }, (d) => {
       const { generadas, sin_cuota } = d as { generadas: number; sin_cuota: number }
       return `Solicitudes con recibos nuevos: ${generadas}.${sin_cuota ? ` Sin cuota para su categoría: ${sin_cuota}. Si les toca pagar, añádela en Configurar.` : ''}`
     })
   }
-  const recordar = () => {
-    if (!confirm('Se enviará un correo a las familias con pagos fuera de plazo. ¿Continuar?')) return
+  const recordar = async () => {
+    if (!(await confirmar('¿Recordar los pagos?', { detalle: 'Se enviará un correo a las familias con pagos fuera de plazo.', boton: 'Enviar correos' }))) return
     rpc('recordar_cuotas', { p_temporada: temporadaId }, (d) =>
       d ? `Recordatorios preparados: ${d}. Saldrán en unos minutos.` : 'No hay nadie a quien avisar, o ya se les avisó en los últimos 7 días.')
   }
-  const cambiar = (r: Recibo, nuevo: 'pendiente' | 'anulado', pregunta: string) => {
-    if (confirm(pregunta))
+  const cambiar = async (r: Recibo, nuevo: 'pendiente' | 'anulado', pregunta: string, detalle: string) => {
+    if (await confirmar(pregunta, { detalle, boton: nuevo === 'anulado' ? 'Anular recibo' : 'Quitar el pago', peligro: nuevo === 'anulado' }))
       rpc('cambiar_recibo', { p_id: r.id, p_version: r.updated_at, p_estado: nuevo, p_metodo: null, p_fecha: null }, () => null)
   }
 
@@ -122,10 +125,9 @@ export default function AdminCuotasPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="title">Cuotas</h1>
+      <Encabezado titulo="Cuotas">
         {temporada && (
-          <div className="flex flex-wrap gap-2">
+          <>
             <button
               className="btn-secondary"
               disabled={visibles.length === 0}
@@ -134,30 +136,30 @@ export default function AdminCuotasPage() {
                 `cuotas_${temporada.nombre.replace('/', '-')}.csv`,
               )}
             >
-              Exportar para Excel ({visibles.length})
+              <Download size={17} aria-hidden="true" /> Exportar para Excel ({visibles.length})
             </button>
-            {de('vencido').length > 0 && <button className="btn-secondary" disabled={busy} onClick={recordar}>Recordar pagos</button>}
+            {de('vencido').length > 0 && <button className="btn-secondary" disabled={busy} onClick={recordar}><BellRing size={17} aria-hidden="true" /> Recordar pagos</button>}
             <button className="btn-secondary" disabled={aceptadas.length === 0} onClick={() => setModal('suelto')}>+ Recibo suelto</button>
             <button className="btn-secondary" disabled={solicitudes.length === 0} onClick={() => setModal('especial')}>
               Becas y reducciones{especiales.length > 0 && ` (${especiales.length})`}
             </button>
-            <button className="btn-secondary" onClick={() => setModal('config')}>Configurar</button>
-          </div>
+            <button className="btn-secondary" onClick={() => setModal('config')}><Settings2 size={17} aria-hidden="true" /> Configurar</button>
+          </>
         )}
-      </div>
+      </Encabezado>
 
       {error && <p role="alert" className="alert-error mb-4">{error}</p>}
       {info && <p role="status" className="alert-ok mb-4">{info}</p>}
 
       {!temporada ? (
-        <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">Crea antes una temporada en Inscripciones.</div>
+        <p className="vacio">Crea antes una temporada en Inscripciones.</p>
       ) : (
         <>
-          <dl className="mb-4 grid grid-cols-3 gap-2 text-center">
+          <dl className="card mb-4 grid divide-y divide-zinc-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-zinc-800">
             {([['Cobrado', de('pagado')], ['Pendiente', de('pendiente')], ['Fuera de plazo', de('vencido')]] as const).map(([t, rs]) => (
-              <div key={t} className="card p-3">
-                <dt className="text-xs text-zinc-600 dark:text-zinc-400">{t}</dt>
-                <dd className="text-lg font-bold sm:text-2xl">{euros(suma(rs))}</dd>
+              <div key={t} className="flex items-baseline justify-between gap-3 px-5 py-4 sm:block sm:py-5">
+                <dt className="text-zinc-600 dark:text-zinc-300">{t}</dt>
+                <dd className={`text-2xl font-extrabold [font-stretch:114%] sm:mt-1 sm:text-3xl ${t === 'Fuera de plazo' && rs.length > 0 ? 'text-red-700 dark:text-red-400' : ''}`}>{euros(suma(rs))}</dd>
               </div>
             ))}
           </dl>
@@ -171,46 +173,50 @@ export default function AdminCuotasPage() {
             </div>
           )}
 
-          <div className="mb-4 grid gap-2 sm:grid-cols-3">
+          <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_2fr]">
             <select aria-label="Temporada" className="input" value={temporadaId} onChange={(e) => { setInfo(null); setTemporadaId(e.target.value) }}>
               {temporadas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
-            </select>
-            <select aria-label="Estado" className="input" value={estado} onChange={(e) => setEstado(e.target.value as EstadoCobro | '')}>
-              <option value="">Todos menos los anulados</option>
-              {(Object.keys(ESTADOS_COBRO) as EstadoCobro[]).map((k) => <option key={k} value={k}>{ESTADOS_COBRO[k].label} ({de(k).length})</option>)}
             </select>
             <input aria-label="Buscar" className="input" placeholder="Buscar jugador, contacto o referencia" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
 
+          <Filtros
+            nombre="Estado"
+            valor={estado}
+            onChange={setEstado}
+            opciones={[
+              { valor: '', texto: 'Todos', cuantos: recibos.filter((r) => r.estado !== 'anulado').length },
+              ...(Object.keys(ESTADOS_COBRO) as EstadoCobro[]).map((k) => ({ valor: k, texto: ESTADOS_COBRO[k].label, cuantos: de(k).length })),
+            ]}
+          />
+
           {visibles.length === 0 ? (
-            <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">No hay recibos.</div>
+            <p className="vacio">No hay recibos.</p>
           ) : (
             <ul className="card divide-y divide-zinc-200 dark:divide-zinc-800">
               {visibles.map((r) => {
                 const i = porId.get(r.inscripcion_id)
                 const e = ESTADOS_COBRO[estadoCobro(r)]
                 return (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                    <div className="min-w-0 flex-1 basis-56">
-                      <p className="font-medium">{i?.nombre} {i?.apellidos} · {euros(r.importe)}</p>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {r.concepto} · {r.pagado_el ? `${METODOS[r.metodo ?? 'otro']}, ${fechaEs(r.pagado_el)}` : `hasta el ${fechaEs(r.vence)}`} · {referencia(r)}
-                        {i?.equipo_id && ` · ${nombreEquipo(i.equipo_id)}`}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className={`rounded-full px-3 py-1 font-semibold ${e.clase}`}>{e.label}</span>
-                      {r.estado === 'pendiente' && (
-                        <>
-                          <button className="btn-primary !px-2.5 !py-1.5" disabled={busy} onClick={() => setModal(r)}>Marcar pagado</button>
-                          <button className="btn-secondary !px-2.5 !py-1.5" disabled={busy} onClick={() => cambiar(r, 'anulado', '¿Anular este recibo? La familia dejará de verlo. No se puede deshacer.')}>Anular</button>
-                        </>
-                      )}
-                      {r.estado === 'pagado' && (
-                        <button className="btn-secondary !px-2.5 !py-1.5" disabled={busy} onClick={() => cambiar(r, 'pendiente', '¿Quitar el pago anotado? El recibo volverá a estar pendiente.')}>Deshacer pago</button>
-                      )}
-                    </div>
-                  </li>
+                  <Fila
+                    key={r.id}
+                    titulo={<>{i?.nombre} {i?.apellidos} · {euros(r.importe)}</>}
+                    etiquetas={<span className={`badge ${e.clase}`}>{e.label}</span>}
+                    detalle={<>
+                      {r.concepto} · {r.pagado_el ? `${METODOS[r.metodo ?? 'otro']}, ${fechaEs(r.pagado_el)}` : `hasta el ${fechaEs(r.vence)}`} · {referencia(r)}
+                      {i?.equipo_id && ` · ${nombreEquipo(i.equipo_id)}`}
+                    </>}
+                  >
+                    {r.estado === 'pendiente' && (
+                      <>
+                        <button className="btn-secondary" disabled={busy} onClick={() => setModal(r)}>Marcar pagado</button>
+                        <button className="btn text-zinc-600 max-sm:first:-ml-4 hover:bg-zinc-500/10 dark:text-zinc-400" disabled={busy} onClick={() => cambiar(r, 'anulado', '¿Anular este recibo?', 'La familia dejará de verlo. No se puede deshacer.')}>Anular</button>
+                      </>
+                    )}
+                    {r.estado === 'pagado' && (
+                      <button className="btn text-zinc-600 max-sm:first:-ml-4 hover:bg-zinc-500/10 dark:text-zinc-400" disabled={busy} onClick={() => cambiar(r, 'pendiente', '¿Quitar el pago anotado?', 'El recibo volverá a estar pendiente.')}>Deshacer pago</button>
+                    )}
+                  </Fila>
                 )
               })}
             </ul>

@@ -1,3 +1,6 @@
+import { avisar, confirmar } from '../../components/Dialogos'
+import { normaliza } from '../../lib/inscripciones'
+import { Avatar, BotonEliminar, Encabezado, Fila, Lista } from '../../components/admin/ui'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { removeLicenseFile } from '../../lib/storage'
@@ -20,6 +23,7 @@ export default function AdminPlayersPage() {
   const [teams, setTeams] = useState<Equipo[]>([])
   const [loading, setLoading] = useState(true)
   const [filterTeam, setFilterTeam] = useState('')
+  const [busca, setBusca] = useState('')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Jugador | null>(null)
   const [form, setForm] = useState(EMPTY)
@@ -43,8 +47,8 @@ export default function AdminPlayersPage() {
   const teamName = (id: string | null) => teams.find((t) => t.id === id)?.nombre ?? '—'
 
   const visible = useMemo(
-    () => (filterTeam ? players.filter((p) => p.equipo_id === filterTeam) : players),
-    [players, filterTeam],
+    () => players.filter((p) => (!filterTeam || p.equipo_id === filterTeam) && normaliza(p.nombre_completo).includes(normaliza(busca))),
+    [players, filterTeam, busca],
   )
 
   function openNew() {
@@ -94,12 +98,8 @@ export default function AdminPlayersPage() {
   }
 
   async function remove(p: Jugador) {
-    if (
-      !confirm(
-        `¿Eliminar a "${p.nombre_completo}"? Se borrarán también su licencia y desaparecerá de los listados. Esta acción no se puede deshacer.`,
-      )
-    )
-      return
+    const detalle = 'Se borrará también su licencia y desaparecerá de los listados. No se puede deshacer.'
+    if (!(await confirmar(`¿Eliminar a ${p.nombre_completo}?`, { detalle, boton: 'Eliminar', peligro: true }))) return
     // Borra primero el PDF de la licencia (si existe) para no dejar ficheros huérfanos.
     const { data: lic } = await supabase
       .from('licencias')
@@ -110,7 +110,7 @@ export default function AdminPlayersPage() {
 
     const { error } = await supabase.from('jugadores').delete().eq('id', p.id)
     if (error) {
-      alert(error.message)
+      avisar(error.message)
       return
     }
     setLoading(true)
@@ -121,46 +121,34 @@ export default function AdminPlayersPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="title">Jugadores</h1>
-        <div className="flex gap-2">
-          <select className="input w-44" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
-            <option value="">Todos los equipos</option>
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nombre}
-              </option>
-            ))}
-          </select>
-          <button className="btn-primary" onClick={openNew}>
-            + Nuevo
-          </button>
-        </div>
-      </div>
+      <Encabezado titulo="Jugadores">
+        <button className="btn-primary" onClick={openNew}>+ Nuevo jugador</button>
+      </Encabezado>
 
-      <div className="card divide-y divide-zinc-200 dark:divide-zinc-800">
-        {visible.length === 0 && <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No hay jugadores.</p>}
-        {visible.map((p) => (
-          <div key={p.id} className="flex items-center justify-between gap-3 p-4">
-            <div>
-              <div className="font-medium">
-                {p.nombre_completo} {!p.activo && <span className="text-xs text-zinc-500">(inactivo)</span>}
-              </div>
-              <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                {teamName(p.equipo_id)} · {p.temporada || '—'}
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <button className="btn-secondary" onClick={() => openEdit(p)}>
-                Editar
-              </button>
-              <button className="btn-danger" onClick={() => remove(p)}>
-                Eliminar
-              </button>
-            </div>
-          </div>
-        ))}
+      <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_2fr]">
+        <select aria-label="Equipo" className="input" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
+          <option value="">Todos los equipos</option>
+          {teams.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+        </select>
+        <input type="search" aria-label="Buscar" className="input" placeholder="Buscar por nombre" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
+      {visible.length > 0 && <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-400">{visible.length === 1 ? '1 jugador' : `${visible.length} jugadores`}</p>}
+
+      <Lista vacia={visible.length === 0 && (players.length === 0 ? 'Todavía no hay jugadores.' : 'Nadie coincide con la búsqueda.')}>
+        {visible.map((p) => (
+          <Fila
+            key={p.id}
+            compacta
+            imagen={<Avatar src={p.foto_url} nombre={p.nombre_completo} />}
+            titulo={p.nombre_completo}
+            etiquetas={!p.activo && <span className="etiqueta-gris">Inactivo</span>}
+            detalle={[p.equipo_id ? teamName(p.equipo_id) : 'Sin equipo', p.temporada, p.dorsal != null && `Dorsal ${p.dorsal}`].filter(Boolean).join(' · ')}
+          >
+            <button className="btn-secondary" onClick={() => openEdit(p)}>Editar</button>
+            <BotonEliminar que={p.nombre_completo} onClick={() => remove(p)} />
+          </Fila>
+        ))}
+      </Lista>
 
       <Modal
         open={open}
@@ -177,17 +165,17 @@ export default function AdminPlayersPage() {
           </>
         }
       >
-        <div className="space-y-3">
-          <div>
-            <label className="label">Nombre completo</label>
+        <div className="space-y-4">
+          <label className="block">
+            <span className="label">Nombre completo</span>
             <input
               className="input"
               value={form.nombre_completo}
               onChange={(e) => setForm({ ...form, nombre_completo: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Equipo</label>
+          </label>
+          <label className="block">
+            <span className="label">Equipo</span>
             <select className="input" value={form.equipo_id} onChange={(e) => setForm({ ...form, equipo_id: e.target.value })}>
               <option value="">— Sin equipo —</option>
               {teams.map((t) => (
@@ -196,26 +184,26 @@ export default function AdminPlayersPage() {
                 </option>
               ))}
             </select>
-          </div>
+          </label>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label">Temporada</label>
+            <label className="block">
+              <span className="label">Temporada</span>
               <input
                 className="input"
-                placeholder="(del equipo si vacío)"
+                placeholder="La del equipo"
                 value={form.temporada}
                 onChange={(e) => setForm({ ...form, temporada: e.target.value })}
               />
-            </div>
-            <div>
-              <label className="label">Dorsal (opcional)</label>
+            </label>
+            <label className="block">
+              <span className="label">Dorsal (opcional)</span>
               <input
                 type="number"
                 className="input"
                 value={form.dorsal}
                 onChange={(e) => setForm({ ...form, dorsal: e.target.value })}
               />
-            </div>
+            </label>
           </div>
           <ImageUploader
             label="Foto del jugador (opcional)"
@@ -223,7 +211,7 @@ export default function AdminPlayersPage() {
             onChange={(url) => setForm({ ...form, foto_url: url })}
             folder="jugadores"
           />
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3">
             <input type="checkbox" checked={form.activo} onChange={(e) => setForm({ ...form, activo: e.target.checked })} />
             Jugador activo
           </label>

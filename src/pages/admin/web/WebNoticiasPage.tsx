@@ -1,3 +1,6 @@
+import { X } from 'lucide-react'
+import { avisar, confirmar } from '../../../components/Dialogos'
+import { Avatar, BotonEliminar, Encabezado, Fila, Lista } from '../../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { useAuth } from '../../../context/AuthContext'
@@ -145,9 +148,9 @@ export default function WebNoticiasPage() {
   }
 
   async function remove(n: Noticia) {
-    if (!confirm(`¿Eliminar la noticia "${n.titulo}"?`)) return
+    if (!(await confirmar(`¿Eliminar la noticia «${n.titulo}»?`, { detalle: 'No se puede deshacer.', boton: 'Eliminar', peligro: true }))) return
     const { error: err } = await supabase.from('noticias').delete().eq('id', n.id)
-    if (err) return alert(err.message)
+    if (err) return avisar(err.message)
     load()
   }
 
@@ -156,7 +159,7 @@ export default function WebNoticiasPage() {
       .from('noticias')
       .update({ [field]: !n[field] })
       .eq('id', n.id)
-    if (err) return alert(err.message)
+    if (err) return avisar(err.message)
     load()
   }
 
@@ -166,7 +169,7 @@ export default function WebNoticiasPage() {
       const url = await uploadMedia(file, 'adjuntos')
       setForm((f) => ({ ...f, adjuntos: [...f.adjuntos, { nombre: file.name, url }] }))
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Error al subir')
+      avisar(e instanceof Error ? e.message : 'Error al subir')
     } finally {
       setUploadingAdj(false)
     }
@@ -176,50 +179,29 @@ export default function WebNoticiasPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="title">Noticias</h1>
-        <button className="btn-primary" onClick={openNew}>
-          + Nueva
-        </button>
-      </div>
+      <Encabezado volver={{ to: '/gestion/web', texto: 'Página web' }} titulo="Noticias" texto="La destacada sale en grande en la portada.">
+        <button className="btn-primary" onClick={openNew}>+ Nueva noticia</button>
+      </Encabezado>
 
-      <div className="card divide-y divide-zinc-200 dark:divide-zinc-800">
-        {items.length === 0 && <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No hay noticias.</p>}
+      <Lista vacia={items.length === 0 && 'Todavía no hay noticias.'}>
         {items.map((n) => (
-          <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="truncate font-medium">{n.titulo}</span>
-                {n.destacada && (
-                  <span className="rounded-full bg-gold/20 px-2 py-0.5 text-xs text-accent">Destacada</span>
-                )}
-                {n.publicada ? (
-                  <span className="rounded-full bg-green-600/20 px-2 py-0.5 text-xs text-green-400">Publicada</span>
-                ) : (
-                  <span className="rounded-full bg-zinc-700/50 px-2 py-0.5 text-xs text-zinc-500 dark:text-zinc-400">Borrador</span>
-                )}
-              </div>
-              <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                {new Date(n.fecha_publicacion).toLocaleString('es-ES')}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button className="btn-secondary" onClick={() => toggle(n, 'publicada')}>
-                {n.publicada ? 'Despublicar' : 'Publicar'}
-              </button>
-              <button className="btn-secondary" onClick={() => toggle(n, 'destacada')}>
-                {n.destacada ? 'Quitar destacada' : 'Destacar'}
-              </button>
-              <button className="btn-secondary" onClick={() => openEdit(n)}>
-                Editar
-              </button>
-              <button className="btn-danger" onClick={() => remove(n)}>
-                Eliminar
-              </button>
-            </div>
-          </div>
+          <Fila
+            key={n.id}
+            imagen={n.imagen_url && <Avatar src={n.imagen_url} nombre={n.titulo} />}
+            titulo={n.titulo}
+            etiquetas={<>
+              {n.publicada ? <span className="etiqueta-verde">Publicada</span> : <span className="etiqueta-gris">Borrador</span>}
+              {n.destacada && <span className="etiqueta-oro">Destacada</span>}
+            </>}
+            detalle={new Date(n.fecha_publicacion).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}
+          >
+            <button className="btn-secondary" onClick={() => toggle(n, 'publicada')}>{n.publicada ? 'Ocultar' : 'Publicar'}</button>
+            <button className="btn-secondary" onClick={() => toggle(n, 'destacada')}>{n.destacada ? 'Quitar destacada' : 'Destacar'}</button>
+            <button className="btn-secondary" onClick={() => openEdit(n)}>Editar</button>
+            <BotonEliminar que={n.titulo} onClick={() => remove(n)} />
+          </Fila>
         ))}
-      </div>
+      </Lista>
 
       <Modal
         open={open}
@@ -236,33 +218,33 @@ export default function WebNoticiasPage() {
           </>
         }
       >
-        <div className="space-y-3">
-          <div>
-            <label className="label">Título</label>
+        <div className="space-y-4">
+          <label className="block">
+            <span className="label">Título</span>
             <input
               className="input"
               value={form.titulo}
               onChange={(e) => setForm({ ...form, titulo: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Slug</label>
+          </label>
+          <label className="block">
+            <span className="label">Dirección en la web (opcional)</span>
             <input
               className="input"
-              placeholder="se genera del título si lo dejas vacío"
+              placeholder="Se crea sola a partir del título"
               value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Resumen</label>
+          </label>
+          <label className="block">
+            <span className="label">Resumen</span>
             <textarea
               className="input"
               rows={3}
               value={form.resumen}
               onChange={(e) => setForm({ ...form, resumen: e.target.value })}
             />
-          </div>
+          </label>
           <RichTextEditor
             label="Contenido"
             value={form.contenido}
@@ -284,23 +266,25 @@ export default function WebNoticiasPage() {
             <span className="label">Adjuntos</span>
             <div className="space-y-1">
               {form.adjuntos.map((a, i) => (
-                <div key={a.url + i} className="flex items-center justify-between gap-2 rounded-md bg-zinc-100 dark:bg-zinc-800/50 px-3 py-1.5">
+                <div key={a.url + i} className="flex items-center justify-between gap-2 rounded-xl bg-zinc-500/10 py-1 pl-4 pr-1">
                   <a href={a.url} target="_blank" rel="noreferrer" className="truncate text-sm text-accent hover:underline">
                     {a.nombre}
                   </a>
                   <button
                     type="button"
-                    className="text-zinc-500 dark:text-zinc-400 hover:text-red-400"
+                    aria-label={`Quitar ${a.nombre}`}
+                    className="btn-icon"
                     onClick={() => setForm((f) => ({ ...f, adjuntos: f.adjuntos.filter((_, j) => j !== i) }))}
                   >
-                    ×
+                    <X size={17} aria-hidden="true" />
                   </button>
                 </div>
               ))}
             </div>
             <input
               type="file"
-              className="mt-2 text-sm text-zinc-500 dark:text-zinc-400"
+              aria-label="Añadir un adjunto"
+              className="mt-2 max-w-full text-sm file:mr-3 file:min-h-[2.75rem] file:cursor-pointer file:rounded-xl file:border file:border-solid file:border-zinc-300 file:bg-transparent file:px-4 file:font-semibold file:text-inherit dark:file:border-zinc-700"
               disabled={uploadingAdj}
               onChange={(e) => {
                 const f = e.target.files?.[0]
@@ -308,32 +292,32 @@ export default function WebNoticiasPage() {
                 e.target.value = ''
               }}
             />
-            {uploadingAdj && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Subiendo…</p>}
+            {uploadingAdj && <p className="ayuda">Subiendo…</p>}
           </div>
-          <div>
-            <label className="label">Fecha de publicación</label>
+          <label className="block">
+            <span className="label">Fecha de publicación</span>
             <input
               type="datetime-local"
               className="input"
               value={form.fecha_local}
               onChange={(e) => setForm({ ...form, fecha_local: e.target.value })}
             />
-          </div>
-          <label className="flex items-center gap-2">
+          </label>
+          <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={form.destacada}
               onChange={(e) => setForm({ ...form, destacada: e.target.checked })}
             />
-            <span className="text-sm">Destacada</span>
+            <span>Destacada</span>
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={form.publicada}
               onChange={(e) => setForm({ ...form, publicada: e.target.checked })}
             />
-            <span className="text-sm">Publicada</span>
+            <span>Publicada</span>
           </label>
           {error && <p className="alert-error">{error}</p>}
         </div>

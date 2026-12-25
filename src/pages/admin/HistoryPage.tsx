@@ -1,3 +1,4 @@
+import { Encabezado, Fila, Lista } from '../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import Spinner from '../../components/Spinner'
@@ -44,37 +45,16 @@ export default function HistoryPage() {
 
   return (
     <div>
-      <h1 className="mb-4 title">Historial de documentos</h1>
-      <div className="card overflow-x-auto">
-        {rows.length === 0 ? (
-          <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No hay documentos generados.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-zinc-100 dark:bg-zinc-800/60 text-left text-xs uppercase text-zinc-500 dark:text-zinc-400">
-              <tr>
-                <th className="px-4 py-2">Fecha</th>
-                <th className="px-4 py-2">Tipo</th>
-                <th className="px-4 py-2">Jugador</th>
-                <th className="px-4 py-2">Equipo</th>
-                <th className="px-4 py-2">Generado por</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t border-zinc-200 dark:border-zinc-800">
-                  <td className="whitespace-nowrap px-4 py-2">
-                    {new Date(r.fecha_generacion).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
-                  </td>
-                  <td className="px-4 py-2">{r.tipo_documento === 'parte_lesion' ? 'Parte de lesión' : r.tipo_documento}</td>
-                  <td className="px-4 py-2">{r.jugador}</td>
-                  <td className="px-4 py-2">{r.equipo}</td>
-                  <td className="px-4 py-2">{r.usuario}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <Encabezado titulo="Historial" texto="Quién ha preparado documentos, de qué jugador y cuándo. Se ven los 300 últimos." />
+      <Lista vacia={rows.length === 0 && 'Todavía no se ha preparado ningún documento.'}>
+        {rows.map((r) => (
+          <Fila key={r.id} titulo={r.jugador} detalle={`${r.tipo_documento === 'parte_lesion' ? 'Parte de lesión' : r.tipo_documento} · ${r.equipo} · por ${r.usuario}`}>
+            <time dateTime={r.fecha_generacion} className="text-sm text-zinc-600 dark:text-zinc-400">
+              {new Date(r.fecha_generacion).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}
+            </time>
+          </Fila>
+        ))}
+      </Lista>
     </div>
   )
 }

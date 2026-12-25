@@ -1,3 +1,4 @@
+import { Avatar, Encabezado } from '../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -37,30 +38,26 @@ export default function TeamPlayersPage() {
   if (loading) return <Spinner label="Cargando jugadores…" />
 
   return (
-    <div>
-      <Link to="/gestion" className="mb-2 inline-block text-sm text-accent hover:underline">
-        ← Equipos
-      </Link>
-      <h1 className="mb-1 title">{team?.nombre ?? 'Equipo'}</h1>
-      <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">
-        {team?.categoria} · {team?.temporada}
-      </p>
-
+    <div className="max-w-4xl">
+      <Encabezado
+        volver={{ to: '/gestion', texto: 'Equipos' }}
+        titulo={team?.nombre ?? 'Equipo'}
+        texto={[team?.categoria, team?.temporada].filter(Boolean).join(' · ')}
+      />
       {players.length === 0 ? (
-        <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">Este equipo no tiene jugadores.</div>
+        <p className="vacio">Este equipo no tiene jugadores.</p>
       ) : (
-        <div className="space-y-2">
+        <ul className="card divide-y divide-zinc-200 overflow-hidden dark:divide-zinc-800">
           {players.map((p) => (
-            <Link
-              key={p.id}
-              to={`/gestion/jugadores/${p.id}`}
-              className="card flex items-center justify-between gap-3 p-4 transition hover:border-muro"
-            >
-              <span className="font-medium">{p.nombre_completo}</span>
-              <LicenseBadge has={licensed.has(p.id)} />
-            </Link>
+            <li key={p.id}>
+              <Link to={`/gestion/jugadores/${p.id}`} className="flex items-center gap-4 px-4 py-3.5 transition hover:bg-zinc-500/10 sm:px-5">
+                <Avatar src={p.foto_url} nombre={p.nombre_completo} />
+                <span className="min-w-0 flex-1 font-semibold">{p.nombre_completo}</span>
+                <LicenseBadge has={licensed.has(p.id)} />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   )

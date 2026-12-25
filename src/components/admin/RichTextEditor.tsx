@@ -1,3 +1,5 @@
+import { avisar, pedirTexto } from '../Dialogos'
+import { Bold, Heading2, Heading3, Italic, Link2, List, ListOrdered, Pilcrow, Quote, RemoveFormatting, Underline, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 interface Props {
@@ -8,7 +10,7 @@ interface Props {
 }
 
 interface ToolBtn {
-  label: string
+  icono: LucideIcon
   title: string
   run: () => void
 }
@@ -37,10 +39,17 @@ export default function RichTextEditor({ value, onChange, label, minHeight = 180
     emit()
   }
 
-  function addLink() {
-    const url = prompt('URL del enlace (incluye https://):', 'https://')
-    if (!url) return
-    cmd('createLink', url)
+  async function addLink() {
+    // La ventana se lleva el cursor: se guarda lo seleccionado para enlazarlo después.
+    const s = document.getSelection()
+    const rango = s?.rangeCount && ref.current?.contains(s.anchorNode) ? s.getRangeAt(0).cloneRange() : null
+    if (!rango || rango.collapsed) return avisar('Selecciona primero las palabras que quieres convertir en enlace.')
+    const escrito = await pedirTexto('¿A qué dirección lleva el enlace?', 'https://', 'Poner enlace')
+    if (!escrito) return
+    ref.current?.focus()
+    s?.removeAllRanges()
+    s?.addRange(rango)
+    cmd('createLink', /^(https?:|mailto:|tel:|\/)/.test(escrito) ? escrito : `https://${escrito}`)
     // Abrir en pestaña nueva.
     const sel = document.getSelection()
     const node = sel?.anchorNode?.parentElement
@@ -52,48 +61,43 @@ export default function RichTextEditor({ value, onChange, label, minHeight = 180
   }
 
   const buttons: ToolBtn[] = [
-    { label: 'B', title: 'Negrita', run: () => cmd('bold') },
-    { label: 'I', title: 'Cursiva', run: () => cmd('italic') },
-    { label: 'U', title: 'Subrayado', run: () => cmd('underline') },
-    { label: 'H2', title: 'Título', run: () => cmd('formatBlock', 'H2') },
-    { label: 'H3', title: 'Subtítulo', run: () => cmd('formatBlock', 'H3') },
-    { label: '¶', title: 'Párrafo', run: () => cmd('formatBlock', 'P') },
-    { label: '• Lista', title: 'Lista con viñetas', run: () => cmd('insertUnorderedList') },
-    { label: '1. Lista', title: 'Lista numerada', run: () => cmd('insertOrderedList') },
-    { label: '🔗', title: 'Insertar enlace', run: addLink },
-    { label: '⏎', title: 'Cita', run: () => cmd('formatBlock', 'BLOCKQUOTE') },
-    { label: 'Tx', title: 'Quitar formato', run: () => cmd('removeFormat') },
+    { icono: Bold, title: 'Negrita', run: () => cmd('bold') },
+    { icono: Italic, title: 'Cursiva', run: () => cmd('italic') },
+    { icono: Underline, title: 'Subrayado', run: () => cmd('underline') },
+    { icono: Heading2, title: 'Título', run: () => cmd('formatBlock', 'H2') },
+    { icono: Heading3, title: 'Subtítulo', run: () => cmd('formatBlock', 'H3') },
+    { icono: Pilcrow, title: 'Texto normal', run: () => cmd('formatBlock', 'P') },
+    { icono: List, title: 'Lista con puntos', run: () => cmd('insertUnorderedList') },
+    { icono: ListOrdered, title: 'Lista numerada', run: () => cmd('insertOrderedList') },
+    { icono: Link2, title: 'Poner un enlace', run: addLink },
+    { icono: Quote, title: 'Cita', run: () => cmd('formatBlock', 'BLOCKQUOTE') },
+    { icono: RemoveFormatting, title: 'Quitar el formato', run: () => cmd('removeFormat') },
   ]
 
   return (
     <div>
       {label && <span className="label">{label}</span>}
-      <div className="overflow-hidden rounded-lg border border-zinc-300 dark:border-zinc-700">
-        <div className="flex flex-wrap gap-1 border-b border-zinc-300 bg-zinc-100 p-1.5 dark:border-zinc-700 dark:bg-zinc-800">
-          {buttons.map((b) => (
-            <button
-              key={b.label}
-              type="button"
-              title={b.title}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={b.run}
-              className="rounded px-2 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-200 dark:text-zinc-200 dark:hover:bg-zinc-700"
-            >
-              {b.label}
+      <div className="overflow-hidden rounded-2xl border border-zinc-300 transition focus-within:border-gold focus-within:ring-4 focus-within:ring-gold/25 dark:border-zinc-700">
+        <div className="flex flex-wrap border-b border-zinc-200 p-1 dark:border-zinc-800">
+          {buttons.map(({ icono: Icono, title, run }) => (
+            <button key={title} type="button" title={title} aria-label={title} onMouseDown={(e) => e.preventDefault()} onClick={run} className="btn-icon !h-10 !w-10">
+              <Icono size={18} aria-hidden="true" />
             </button>
           ))}
         </div>
         <div
           ref={ref}
           contentEditable
+          role="textbox"
+          aria-multiline="true"
+          aria-label={label ?? 'Texto'}
           onInput={emit}
           onBlur={emit}
-          className="richtext bg-white px-3 py-2 text-sm outline-none dark:bg-zinc-900"
+          className="richtext max-w-none bg-white px-4 py-3 outline-none dark:bg-zinc-950"
           style={{ minHeight }}
           suppressContentEditableWarning
         />
       </div>
-      <p className="mt-1 text-xs text-zinc-500">Usa la barra para dar formato: negrita, enlaces, listas…</p>
     </div>
   )
 }

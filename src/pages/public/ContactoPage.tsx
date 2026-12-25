@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useIdioma } from '../../lib/idioma'
 import type { ContactoInfo } from '../../types/db'
+import { Mail, MapPin, Phone } from 'lucide-react'
+import Pagina from '../../components/public/Pagina'
 import Spinner from '../../components/Spinner'
 import SocialLinks from '../../components/public/SocialLinks'
 
@@ -40,66 +42,49 @@ export default function ContactoPage() {
   const redes = c.redes ?? {}
   const mapa = c.mapa_embed?.trim()
 
+  const datos = [
+    { icono: MapPin, titulo: t('Dirección'), valor: c.direccion },
+    { icono: Phone, titulo: t('Teléfono'), valor: c.telefono, href: `tel:${c.telefono}` },
+    { icono: Mail, titulo: t('Email'), valor: c.email, href: `mailto:${c.email}` },
+  ].filter((d) => d.valor)
+  const hayRedes = REDES.some((r) => redes[r.key])
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">{t('Contacto')}</h1>
-
-      <div className="grid gap-8 md:grid-cols-2">
-        <div className="card space-y-4 p-6">
-          {c.direccion && (
-            <p className="text-zinc-600 dark:text-zinc-300">
-              <span className="block text-sm font-semibold text-accent">{t('Dirección')}</span>
-              {c.direccion}
-            </p>
+    <Pagina titulo={t('Contacto')}>
+      <div className={`grid gap-10 ${mapa ? 'md:grid-cols-[1fr_1.3fr]' : ''}`}>
+        <div>
+          <dl className="space-y-6">
+            {datos.map(({ icono: Icono, titulo, valor, href }) => (
+              <div key={titulo} className="flex gap-4">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gold text-zinc-950"><Icono size={22} aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <dt className="text-sm text-zinc-600 dark:text-zinc-400">{titulo}</dt>
+                  <dd className="text-lg font-semibold [overflow-wrap:anywhere]">
+                    {href ? <a href={href} className="underline-offset-4 hover:underline">{valor}</a> : valor}
+                  </dd>
+                </div>
+              </div>
+            ))}
+          </dl>
+          {hayRedes && (
+            <section className={datos.length > 0 ? 'mt-10' : ''}>
+              <h2 className="mb-3 text-xl font-bold">{t('Redes sociales')}</h2>
+              <SocialLinks redes={redes} />
+            </section>
           )}
-          {c.telefono && (
-            <p className="text-zinc-600 dark:text-zinc-300">
-              <span className="block text-sm font-semibold text-accent">{t('Teléfono')}</span>
-              <a href={`tel:${c.telefono}`} className="hover:underline">
-                {c.telefono}
-              </a>
-            </p>
-          )}
-          {c.email && (
-            <p className="text-zinc-600 dark:text-zinc-300">
-              <span className="block text-sm font-semibold text-accent">{t('Email')}</span>
-              <a href={`mailto:${c.email}`} className="hover:underline">
-                {c.email}
-              </a>
-            </p>
-          )}
-
-          {REDES.some((r) => redes[r.key]) && (
-            <div>
-              <span className="block text-sm font-semibold text-accent">{t('Redes sociales')}</span>
-              <SocialLinks redes={redes} className="mt-2 text-zinc-700 dark:text-zinc-200" />
-            </div>
-          )}
-
-          {!c.direccion && !c.telefono && !c.email && !REDES.some((r) => redes[r.key]) && (
-            <p className="text-zinc-500 dark:text-zinc-400">{t('No hay información de contacto disponible.')}</p>
-          )}
+          {datos.length === 0 && !hayRedes && <p className="vacio">{t('No hay información de contacto disponible.')}</p>}
         </div>
 
-        {mapa && (
-          <div className="overflow-hidden rounded-lg">
-            {mapa.startsWith('<') ? (
-              // Código <iframe> de "Insertar mapa".
-              <div
-                className="aspect-video w-full [&>iframe]:h-full [&>iframe]:w-full"
-                dangerouslySetInnerHTML={{ __html: mapa }}
-              />
-            ) : isEmbeddable(mapa) ? (
-              <iframe src={mapa} title={t('Mapa')} className="h-80 w-full rounded-lg" loading="lazy" />
-            ) : (
-              // Una URL normal de Google Maps no se puede incrustar: enlazamos fuera.
-              <a href={mapa} target="_blank" rel="noreferrer" className="btn-secondary w-full">
-                {t('Ver ubicación en el mapa')}
-              </a>
-            )}
-          </div>
-        )}
+        {mapa && (mapa.startsWith('<') ? (
+          // Código <iframe> de "Insertar mapa".
+          <div className="aspect-[4/3] w-full overflow-hidden rounded-3xl [&>iframe]:h-full [&>iframe]:w-full" dangerouslySetInnerHTML={{ __html: mapa }} />
+        ) : isEmbeddable(mapa) ? (
+          <iframe src={mapa} title={t('Mapa')} className="aspect-[4/3] w-full rounded-3xl" loading="lazy" />
+        ) : (
+          // Una URL normal de Google Maps no se puede incrustar: enlazamos fuera.
+          <div><a href={mapa} target="_blank" rel="noreferrer" className="btn-secondary"><MapPin size={18} aria-hidden="true" /> {t('Ver ubicación en el mapa')}</a></div>
+        ))}
       </div>
-    </div>
+    </Pagina>
   )
 }

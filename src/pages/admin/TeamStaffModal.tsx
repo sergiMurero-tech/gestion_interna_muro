@@ -1,3 +1,5 @@
+import { avisar, confirmar } from '../../components/Dialogos'
+import { Avatar, BotonEliminar, Fila, Lista } from '../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { CuerpoTecnico, Equipo } from '../../types/db'
@@ -49,84 +51,68 @@ export default function TeamStaffModal({ team, onClose }: Props) {
       ? await supabase.from('cuerpo_tecnico').update(payload).eq('id', editingId)
       : await supabase.from('cuerpo_tecnico').insert(payload)
     setSaving(false)
-    if (error) return alert(error.message)
+    if (error) return avisar(error.message)
     reset()
     await load()
   }
 
   async function remove(id: string) {
-    if (!confirm('¿Eliminar este miembro del cuerpo técnico?')) return
+    if (!(await confirmar('¿Eliminar a esta persona del cuerpo técnico?', { boton: 'Eliminar', peligro: true }))) return
     const { error } = await supabase.from('cuerpo_tecnico').delete().eq('id', id)
-    if (error) return alert(error.message)
+    if (error) return avisar(error.message)
     await load()
   }
 
   return (
     <Modal open title={`Cuerpo técnico · ${team.nombre}`} onClose={onClose}>
       <div className="space-y-4">
-        <div className="space-y-2">
-          {staff.length === 0 && <p className="text-sm text-zinc-500 dark:text-zinc-400">Aún no hay miembros.</p>}
+        <Lista vacia={staff.length === 0 && 'Aún no hay nadie.'}>
           {staff.map((m) => (
-            <div key={m.id} className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 p-2">
-              <div className="flex items-center gap-3">
-                {m.foto_url ? (
-                  <img src={m.foto_url} alt="" className="h-10 w-10 rounded-full object-cover" />
-                ) : (
-                  <div className="h-10 w-10 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-                )}
-                <div>
-                  <div className="text-sm font-medium">{m.nombre}</div>
-                  <div className="text-xs text-accent">{m.cargo}</div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  className="btn-secondary"
-                  onClick={() => {
-                    setEditingId(m.id)
-                    setForm({ nombre: m.nombre, cargo: m.cargo, foto_url: m.foto_url, orden: m.orden })
-                  }}
-                >
-                  Editar
-                </button>
-                <button className="btn-danger" onClick={() => remove(m.id)}>
-                  ×
-                </button>
-              </div>
-            </div>
+            <Fila compacta key={m.id} imagen={<Avatar src={m.foto_url} nombre={m.nombre} />} titulo={m.nombre} detalle={m.cargo}>
+              <button
+                className="btn-secondary"
+                onClick={() => {
+                  setEditingId(m.id)
+                  setForm({ nombre: m.nombre, cargo: m.cargo, foto_url: m.foto_url, orden: m.orden })
+                }}
+              >
+                Editar
+              </button>
+              <BotonEliminar que={m.nombre} onClick={() => remove(m.id)} />
+            </Fila>
           ))}
-        </div>
+        </Lista>
 
         <div className="space-y-3 border-t border-zinc-200 dark:border-zinc-800 pt-4">
-          <div className="text-sm font-semibold">{editingId ? 'Editar miembro' : 'Añadir miembro'}</div>
-          <div>
-            <label className="label">Nombre</label>
+          <h3 className="text-lg font-bold">{editingId ? 'Editar' : 'Añadir a alguien'}</h3>
+          <label className="block">
+            <span className="label">Nombre</span>
             <input className="input" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
-          </div>
-          <div>
-            <label className="label">Cargo</label>
+          </label>
+          <label className="block">
+            <span className="label">Cargo</span>
             <input
               className="input"
               placeholder="Entrenador, 2º entrenador, delegado…"
               value={form.cargo}
               onChange={(e) => setForm({ ...form, cargo: e.target.value })}
             />
-          </div>
+          </label>
           <ImageUploader
             label="Foto (opcional)"
             value={form.foto_url}
             onChange={(url) => setForm({ ...form, foto_url: url })}
             folder="cuerpo-tecnico"
           />
-          <div>
-            <label className="label">Orden</label>
+          <label className="block">
+            <span className="label">Posición (la 1 sale antes que la 2)</span>
             <input
               type="number"
               className="input"
               value={form.orden}
               onChange={(e) => setForm({ ...form, orden: Number(e.target.value) })}
             />
-          </div>
+          </label>
           <div className="flex gap-2">
             <button className="btn-primary" onClick={save} disabled={saving || !form.nombre.trim()}>
               {saving ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Añadir'}

@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useIdioma } from '../../lib/idioma'
 import type { Equipo, Jugador, CuerpoTecnico } from '../../types/db'
+import Pagina from '../../components/public/Pagina'
+import Personas from '../../components/public/Personas'
 import Spinner from '../../components/Spinner'
 
 export default function PublicTeamPage() {
@@ -39,99 +41,31 @@ export default function PublicTeamPage() {
   if (loading) return <Spinner label={t('Cargando equipo…')} />
 
   if (!equipo) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">
-          <p className="mb-4">{t('Equipo no encontrado.')}</p>
-          <Link to="/area-deportiva" className="btn-secondary inline-block">
-            {t('Volver al área deportiva')}
-          </Link>
-        </div>
-      </div>
-    )
+    return <Pagina titulo={t('Equipo no encontrado.')}><Link to="/area-deportiva" className="btn-secondary">{t('Volver al área deportiva')}</Link></Pagina>
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <Link to="/area-deportiva" className="mb-4 inline-block text-sm text-accent hover:underline">
-        ← {t('Volver al área deportiva')}
-      </Link>
+    <Pagina
+      volver={{ to: '/area-deportiva', texto: t('Volver al área deportiva') }}
+      titulo={equipo.nombre}
+      texto={[tr(equipo.categoria), equipo.temporada].filter(Boolean).join(' · ')}
+    >
+      {equipo.foto_url && <img src={equipo.foto_url} alt="" className="mb-8 max-h-[32rem] w-full rounded-3xl object-cover" />}
+      {equipo.descripcion && <p className="mb-10 max-w-[65ch] whitespace-pre-line text-lg text-zinc-700 dark:text-zinc-200">{equipo.descripcion}</p>}
 
-      <div className="card mb-10 overflow-hidden p-0">
-        {equipo.foto_url ? (
-          <img src={equipo.foto_url} alt={equipo.nombre} className="h-56 w-full object-cover sm:h-72" />
-        ) : (
-          <div className="flex h-56 w-full items-center justify-center bg-zinc-100 dark:bg-zinc-800 sm:h-72">
-            <img src="/club-crest.png" alt="" className="h-24 w-24 opacity-30" />
-          </div>
-        )}
-        <div className="p-6">
-          <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-white">{equipo.nombre}</h1>
-          <p className="mt-1 text-accent">
-            {tr(equipo.categoria)}
-            {equipo.temporada ? ` · ${equipo.temporada}` : ''}
-          </p>
-          {equipo.descripcion && (
-            <p className="mt-3 whitespace-pre-line text-zinc-600 dark:text-zinc-300">{equipo.descripcion}</p>
-          )}
-        </div>
-      </div>
-
-      <section className="mb-10">
-        <h2 className="mb-6 text-2xl font-bold text-zinc-900 dark:text-white">{t('Jugadores')}</h2>
-        {jugadores.length === 0 ? (
-          <p className="text-zinc-500">—</p>
-        ) : (
-          <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-            {jugadores.map((j) => (
-              <div key={j.id} className="card overflow-hidden p-0">
-                <div className="relative">
-                  {j.foto_url ? (
-                    <img src={j.foto_url} alt={j.nombre_completo} className="h-40 w-full object-cover" />
-                  ) : (
-                    <div className="flex h-40 w-full items-center justify-center bg-zinc-100 dark:bg-zinc-800">
-                      <img src="/club-crest.png" alt="" className="h-16 w-16 opacity-30" />
-                    </div>
-                  )}
-                  {j.dorsal != null && (
-                    <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-gold text-sm font-bold text-zinc-950">
-                      {j.dorsal}
-                    </span>
-                  )}
-                </div>
-                <div className="p-3">
-                  <p className="font-semibold text-zinc-900 dark:text-white">{j.nombre_completo}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section>
-        <h2 className="mb-6 text-2xl font-bold text-zinc-900 dark:text-white">{t('Cuerpo técnico')}</h2>
-        {tecnicos.length === 0 ? (
-          <p className="text-zinc-500">—</p>
-        ) : (
-          <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-            {tecnicos.map((c) => (
-              <div key={c.id} className="card overflow-hidden p-0">
-                {c.foto_url ? (
-                  <img src={c.foto_url} alt={c.nombre} className="h-40 w-full object-cover" />
-                ) : (
-                  <div className="flex h-40 w-full items-center justify-center bg-zinc-100 dark:bg-zinc-800">
-                    <img src="/club-crest.png" alt="" className="h-16 w-16 opacity-30" />
-                  </div>
-                )}
-                <div className="p-3">
-                  <p className="font-semibold text-zinc-900 dark:text-white">{c.nombre}</p>
-                  <p className="text-sm text-accent">{c.cargo}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
+      {jugadores.length === 0 && tecnicos.length === 0 && <p className="vacio">{t('Aún no hay plantilla publicada.')}</p>}
+      {jugadores.length > 0 && (
+        <section>
+          <h2 className="mb-6 text-3xl font-black">{t('Jugadores')}</h2>
+          <Personas personas={jugadores.map((j) => ({ id: j.id, nombre: j.nombre_completo, foto: j.foto_url, dorsal: j.dorsal }))} />
+        </section>
+      )}
+      {tecnicos.length > 0 && (
+        <section className={jugadores.length > 0 ? 'mt-14' : ''}>
+          <h2 className="mb-6 text-3xl font-black">{t('Cuerpo técnico')}</h2>
+          <Personas personas={tecnicos.map((c) => ({ id: c.id, nombre: c.nombre, foto: c.foto_url, detalle: c.cargo }))} />
+        </section>
+      )}
+    </Pagina>
   )
 }

@@ -1,3 +1,5 @@
+import { avisar, confirmar } from '../../components/Dialogos'
+import { Avatar, BotonEliminar, Encabezado, Fila, Lista } from '../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Equipo, Profile } from '../../types/db'
@@ -89,10 +91,10 @@ export default function AdminTeamsPage() {
   }
 
   async function remove(t: Equipo) {
-    if (!confirm(`¿Eliminar el equipo "${t.nombre}"? Los jugadores quedarán sin equipo asignado.`)) return
+    if (!(await confirmar(`¿Eliminar el equipo ${t.nombre}?`, { detalle: 'Sus jugadores quedarán sin equipo asignado.', boton: 'Eliminar', peligro: true }))) return
     const { error } = await supabase.from('equipos').delete().eq('id', t.id)
     if (error) {
-      alert(error.message)
+      avisar(error.message)
       return
     }
     setLoading(true)
@@ -105,39 +107,25 @@ export default function AdminTeamsPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="title">Equipos</h1>
-        <button className="btn-primary" onClick={openNew}>
-          + Nuevo equipo
-        </button>
-      </div>
+      <Encabezado titulo="Editar equipos">
+        <button className="btn-primary" onClick={openNew}>+ Nuevo equipo</button>
+      </Encabezado>
 
-      <div className="card divide-y divide-zinc-200 dark:divide-zinc-800">
-        {teams.length === 0 && <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No hay equipos.</p>}
+      <Lista vacia={teams.length === 0 && 'Todavía no hay equipos.'}>
         {teams.map((t) => (
-          <div key={t.id} className="flex items-center justify-between gap-3 p-4">
-            <div>
-              <div className="font-medium">
-                {t.nombre} {!t.activo && <span className="text-xs text-zinc-500">(inactivo)</span>}
-              </div>
-              <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                {t.categoria} · {t.temporada} · Entrenador: {coachName(t.entrenador_id)}
-              </div>
-            </div>
-            <div className="flex flex-wrap justify-end gap-2">
-              <button className="btn-secondary" onClick={() => setStaffTeam(t)}>
-                Cuerpo técnico
-              </button>
-              <button className="btn-secondary" onClick={() => openEdit(t)}>
-                Editar
-              </button>
-              <button className="btn-danger" onClick={() => remove(t)}>
-                Eliminar
-              </button>
-            </div>
-          </div>
+          <Fila
+            key={t.id}
+            imagen={<Avatar src={t.foto_url} nombre={t.nombre} />}
+            titulo={t.nombre}
+            etiquetas={!t.activo && <span className="etiqueta-gris">Inactivo</span>}
+            detalle={[t.categoria, t.temporada, t.entrenador_id ? `Entrena ${coachName(t.entrenador_id)}` : 'Sin entrenador'].filter(Boolean).join(' · ')}
+          >
+            <button className="btn-secondary" onClick={() => setStaffTeam(t)}>Cuerpo técnico</button>
+            <button className="btn-secondary" onClick={() => openEdit(t)}>Editar</button>
+            <BotonEliminar que={t.nombre} onClick={() => remove(t)} />
+          </Fila>
         ))}
-      </div>
+      </Lista>
 
       <Modal
         open={open}
@@ -154,26 +142,26 @@ export default function AdminTeamsPage() {
           </>
         }
       >
-        <div className="space-y-3">
-          <div>
-            <label className="label">Nombre</label>
+        <div className="space-y-4">
+          <label className="block">
+            <span className="label">Nombre</span>
             <input className="input" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
-          </div>
-          <div>
-            <label className="label">Categoría</label>
+          </label>
+          <label className="block">
+            <span className="label">Categoría</span>
             <input className="input" value={form.categoria} onChange={(e) => setForm({ ...form, categoria: e.target.value })} />
-          </div>
-          <div>
-            <label className="label">Temporada</label>
+          </label>
+          <label className="block">
+            <span className="label">Temporada</span>
             <input
               className="input"
               placeholder="2025/2026"
               value={form.temporada}
               onChange={(e) => setForm({ ...form, temporada: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Entrenador principal</label>
+          </label>
+          <label className="block">
+            <span className="label">Entrenador principal</span>
             <select
               className="input"
               value={form.entrenador_id}
@@ -186,23 +174,23 @@ export default function AdminTeamsPage() {
                 </option>
               ))}
             </select>
-          </div>
+          </label>
           <ImageUploader
             label="Foto del equipo (opcional)"
             value={form.foto_url}
             onChange={(url) => setForm({ ...form, foto_url: url })}
             folder="equipos"
           />
-          <div>
-            <label className="label">Descripción (opcional)</label>
+          <label className="block">
+            <span className="label">Descripción (opcional)</span>
             <textarea
               className="input"
               rows={3}
               value={form.descripcion}
               onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
             />
-          </div>
-          <label className="flex items-center gap-2 text-sm">
+          </label>
+          <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3">
             <input type="checkbox" checked={form.activo} onChange={(e) => setForm({ ...form, activo: e.target.checked })} />
             Equipo activo
           </label>

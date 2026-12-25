@@ -1,3 +1,5 @@
+import { avisar } from '../../components/Dialogos'
+import { Avatar, Encabezado, Fila, Lista } from '../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
@@ -43,13 +45,13 @@ export default function AdminCoachesPage() {
 
   async function setRole(p: Profile, rol: Rol) {
     const { error } = await supabase.from('profiles').update({ rol }).eq('id', p.id)
-    if (error) return alert(error.message)
+    if (error) return avisar(error.message)
     load()
   }
 
   async function setActive(p: Profile, activo: boolean) {
     const { error } = await supabase.from('profiles').update({ activo }).eq('id', p.id)
-    if (error) return alert(error.message)
+    if (error) return avisar(error.message)
     load()
   }
 
@@ -101,7 +103,7 @@ export default function AdminCoachesPage() {
         .insert(toAdd.map((equipo_id) => ({ entrenador_id: target.id, equipo_id })))
       if (error) {
         setSaving(false)
-        return alert(error.message)
+        return avisar(error.message)
       }
     }
     for (const equipo_id of toRemove) {
@@ -112,7 +114,7 @@ export default function AdminCoachesPage() {
         .eq('equipo_id', equipo_id)
       if (error) {
         setSaving(false)
-        return alert(error.message)
+        return avisar(error.message)
       }
     }
     setSaving(false)
@@ -126,61 +128,38 @@ export default function AdminCoachesPage() {
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between">
-        <h1 className="title">Entrenadores y usuarios</h1>
-        <button className="btn-primary" onClick={openNew}>
-          + Nuevo entrenador
-        </button>
-      </div>
-      <p className="mb-4 alert-info">
-        Da de alta a cada entrenador con su DNI y nombre. Entrará en la app escribiendo solo su DNI. Después podrás
-        asignarle equipos y, si procede, hacerlo administrador.
-      </p>
+      <Encabezado titulo="Entrenadores" texto="Da de alta a cada persona con su nombre y su DNI: entrará escribiendo solo el DNI. Después asígnale sus equipos.">
+        <button className="btn-primary" onClick={openNew}>+ Nuevo entrenador</button>
+      </Encabezado>
 
-      <div className="card divide-y divide-zinc-200 dark:divide-zinc-800">
-        {people.map((p) => (
-          <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="min-w-0">
-              <div className="truncate font-medium">
-                {p.nombre || '(sin nombre)'}{' '}
-                {p.id === me?.id && <span className="text-xs text-zinc-500">(tú)</span>}
-                {!p.activo && <span className="ml-1 text-xs text-red-500">inactivo</span>}
-              </div>
-              <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                {p.rol === 'admin'
-                  ? `${p.email} · Administrador`
-                  : p.rol === 'coordinador'
-                    ? `DNI ${p.dni ?? '—'} · Coordinador · ve todos los equipos`
-                    : `DNI ${p.dni ?? '—'} · Entrenador · ${teamCount(p.id)} equipos`}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {p.rol === 'entrenador' && (
-                <button className="btn-secondary" onClick={() => openAssign(p)}>
-                  Asignar equipos
-                </button>
-              )}
-              <select
-                className="input w-36"
-                value={p.rol}
-                disabled={p.id === me?.id}
-                onChange={(e) => setRole(p, e.target.value as Rol)}
-              >
+      <Lista vacia={people.length === 0 && 'Todavía no hay nadie dado de alta.'}>
+        {people.map((p) => {
+          const nombre = p.nombre || p.email || 'Sin nombre'
+          const yo = p.id === me?.id
+          const equipos = teamCount(p.id)
+          return (
+            <Fila
+              key={p.id}
+              imagen={<Avatar nombre={nombre} />}
+              titulo={nombre}
+              etiquetas={<>
+                {yo && <span className="etiqueta-oro">Tu cuenta</span>}
+                {!p.activo && <span className="etiqueta-gris">Desactivada</span>}
+              </>}
+              detalle={p.rol === 'admin' ? p.email
+                : `DNI ${p.dni ?? '—'} · ${p.rol === 'coordinador' ? 've todos los equipos' : equipos === 0 ? 'sin equipos' : equipos === 1 ? '1 equipo' : `${equipos} equipos`}`}
+            >
+              {p.rol === 'entrenador' && <button className="btn-secondary" onClick={() => openAssign(p)}>Asignar equipos</button>}
+              <select aria-label={`Función de ${nombre}`} className="input !w-44" value={p.rol} disabled={yo} onChange={(e) => setRole(p, e.target.value as Rol)}>
                 <option value="entrenador">Entrenador</option>
                 <option value="coordinador">Coordinador</option>
                 <option value="admin">Administrador</option>
               </select>
-              <button
-                className={p.activo ? 'btn-danger' : 'btn-secondary'}
-                disabled={p.id === me?.id}
-                onClick={() => setActive(p, !p.activo)}
-              >
-                {p.activo ? 'Desactivar' : 'Activar'}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+              <button className="btn-secondary" disabled={yo} onClick={() => setActive(p, !p.activo)}>{p.activo ? 'Desactivar' : 'Activar'}</button>
+            </Fila>
+          )
+        })}
+      </Lista>
 
       <Modal
         open={open}
@@ -198,9 +177,9 @@ export default function AdminCoachesPage() {
         }
       >
         <div className="space-y-1">
-          {teams.length === 0 && <p className="text-sm text-zinc-500 dark:text-zinc-400">No hay equipos.</p>}
+          {teams.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">No hay equipos.</p>}
           {teams.map((t) => (
-            <label key={t.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+            <label key={t.id} className="flex min-h-[2.75rem] cursor-pointer items-center gap-3 rounded-xl px-3 hover:bg-zinc-500/10">
               <input
                 type="checkbox"
                 checked={selectedTeams.has(t.id)}
@@ -211,9 +190,7 @@ export default function AdminCoachesPage() {
                   setSelectedTeams(next)
                 }}
               />
-              <span className="text-sm">
-                {t.nombre} <span className="text-xs text-zinc-500">· {t.categoria}</span>
-              </span>
+              <span>{t.nombre} <span className="text-zinc-600 dark:text-zinc-400">· {t.categoria}</span></span>
             </label>
           ))}
         </div>
@@ -234,23 +211,23 @@ export default function AdminCoachesPage() {
           </>
         }
       >
-        <div className="space-y-3">
-          <div>
-            <label className="label">DNI</label>
+        <div className="space-y-4">
+          <label className="block">
+            <span className="label">DNI</span>
             <input
               className="input uppercase"
               placeholder="12345678Z"
               value={newDni}
               onChange={(e) => setNewDni(e.target.value)}
             />
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <span className="ayuda">
               {newDni ? `Entrará con el DNI: ${normalizeDni(newDni)}` : 'Con este DNI accederá a la app (sin contraseña).'}
-            </p>
-          </div>
-          <div>
-            <label className="label">Nombre completo</label>
+            </span>
+          </label>
+          <label className="block">
+            <span className="label">Nombre completo</span>
             <input className="input" value={newNombre} onChange={(e) => setNewNombre(e.target.value)} />
-          </div>
+          </label>
           {createError && <p className="alert-error">{createError}</p>}
         </div>
       </Modal>

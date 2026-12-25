@@ -17,12 +17,13 @@ export default function SponsorsMarquee() {
 
   if (items.length === 0) return null
 
-  // Duplicamos la lista para que el bucle CSS sea continuo sin saltos.
-  const loop = [...items, ...items]
+  // Con pocos no hace falta que se muevan. Con más, se duplica la lista para que el bucle no dé saltos.
+  const quietos = items.length <= 5
+  const loop = quietos ? items : [...items, ...items]
 
   return (
     <div className="group relative mb-10 overflow-hidden border-b border-white/10 pb-8">
-      <div className="marquee-track flex items-center gap-8 py-2 group-hover:[animation-play-state:paused]">
+      <div className={`flex items-center gap-x-10 gap-y-4 py-2 ${quietos ? 'flex-wrap' : 'marquee-track group-hover:[animation-play-state:paused]'}`}>
         {loop.map((p, i) => {
           const inner = p.logo_url ? (
             <img

@@ -1,3 +1,4 @@
+import { Image as ImageIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { uploadMedia } from '../../lib/media'
 
@@ -30,13 +31,13 @@ export default function ImageUploader({ value, onChange, folder = 'general', lab
   return (
     <div>
       <span className="label">{label}</span>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {value ? (
-          <img src={value} alt="" className="h-16 w-16 rounded-lg border border-zinc-300 dark:border-zinc-700 object-cover" />
+          <img src={value} alt="" className="h-20 w-20 shrink-0 rounded-2xl bg-zinc-200 object-cover dark:bg-zinc-800" />
         ) : (
-          <div className="grid h-16 w-16 place-items-center rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 text-xs text-zinc-500">
-            sin
-          </div>
+          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl border border-dashed border-zinc-400 text-zinc-500 dark:border-zinc-600">
+            <ImageIcon size={26} aria-hidden="true" />
+          </span>
         )}
         <input
           ref={ref}
@@ -50,7 +51,7 @@ export default function ImageUploader({ value, onChange, folder = 'general', lab
           }}
         />
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => ref.current?.click()}>
-          {busy ? 'Subiendo…' : value ? 'Cambiar' : 'Subir'}
+          {busy ? 'Subiendo…' : value ? 'Cambiar foto' : 'Elegir foto'}
         </button>
         {value && (
           <button type="button" className="btn-secondary" onClick={() => onChange(null)}>

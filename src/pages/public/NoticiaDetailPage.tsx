@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useIdioma } from '../../lib/idioma'
 import type { Noticia } from '../../types/db'
+import { Paperclip } from 'lucide-react'
+import Pagina, { Galeria } from '../../components/public/Pagina'
 import Spinner from '../../components/Spinner'
 
 export default function NoticiaDetailPage() {
@@ -30,68 +32,33 @@ export default function NoticiaDetailPage() {
   if (loading) return <Spinner label={t('Cargando noticia…')} />
 
   if (!noticia) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">
-          <p className="mb-4">{t('Noticia no encontrada.')}</p>
-          <Link to="/noticias" className="btn-secondary inline-block">
-            {t('Volver a noticias')}
-          </Link>
-        </div>
-      </div>
-    )
+    return <Pagina titulo={t('Noticia no encontrada.')}><Link to="/noticias" className="btn-secondary">{t('Volver a noticias')}</Link></Pagina>
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <Link to="/noticias" className="mb-4 inline-block text-sm text-accent hover:underline">
-        ← {t('Volver a noticias')}
-      </Link>
-
-      <span className="mb-2 block text-sm text-zinc-500 dark:text-zinc-400">{fechaLarga(noticia.fecha_publicacion)}</span>
-      <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">{noticia.titulo}</h1>
-
+    <Pagina
+      estrecha
+      volver={{ to: '/noticias', texto: t('Volver a noticias') }}
+      titulo={noticia.titulo}
+      texto={fechaLarga(noticia.fecha_publicacion)}
+    >
       {noticia.imagen_url && (
-        <div className="mb-6 flex justify-center rounded-xl bg-zinc-100 dark:bg-zinc-900">
-          <img
-            src={noticia.imagen_url}
-            alt={noticia.titulo}
-            className="max-h-[70vh] w-auto rounded-xl object-contain"
-          />
-        </div>
+        <img src={noticia.imagen_url} alt="" className="mb-8 max-h-[75vh] w-full rounded-3xl bg-zinc-200 object-contain dark:bg-zinc-900" />
       )}
-
       <div className="richtext" dangerouslySetInnerHTML={{ __html: noticia.contenido }} />
-
-      {noticia.galeria?.length > 0 && (
-        <div className="mt-8">
-          <h2 className="mb-4 text-xl font-bold text-zinc-900 dark:text-white">{t('Galería')}</h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            {noticia.galeria.map((src, i) => (
-              <img key={i} src={src} alt="" className="h-40 w-full rounded-lg object-cover" />
-            ))}
-          </div>
-        </div>
-      )}
-
+      <Galeria titulo={t('Galería')} fotos={noticia.galeria} />
       {noticia.adjuntos?.length > 0 && (
-        <div className="mt-8">
-          <h2 className="mb-4 text-xl font-bold text-zinc-900 dark:text-white">{t('Adjuntos')}</h2>
+        <section className="mt-12">
+          <h2 className="mb-5 text-2xl font-extrabold">{t('Adjuntos')}</h2>
           <div className="flex flex-wrap gap-3">
             {noticia.adjuntos.map((a, i) => (
-              <a
-                key={i}
-                href={a.url}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-secondary"
-              >
-                {a.nombre}
+              <a key={i} href={a.url} target="_blank" rel="noreferrer" className="btn-secondary max-w-full [overflow-wrap:anywhere]">
+                <Paperclip size={17} aria-hidden="true" className="shrink-0" /> {a.nombre}
               </a>
             ))}
           </div>
-        </div>
+        </section>
       )}
-    </div>
+    </Pagina>
   )
 }

@@ -71,7 +71,7 @@ Guía completa para la primera prueba: [docs/PRUEBA_PILOTO.md](docs/PRUEBA_PILOT
 3. *Authentication → URL Configuration → Redirect URLs*: añade `https://<dominio>/inscripciones/familias`.
 4. *Authentication → Email Templates → Magic Link*: traduce el correo e incluye el enlace `{{ .ConfirmationURL }}` y el código `{{ .Token }}`.
 5. Crea la temporada con los textos legales validados por el club. No se puede abrir mientras queden `[huecos]`. Una vez guardada, elige en *Editar temporada* qué documentos pide.
-6. Prueba con un equipo pasando el enlace directo. Cuando funcione, activa el portal en *Gestión Web → Configuración*; hasta entonces, el menú *Inscripciones* sigue llevando a la URL externa.
+6. Prueba con un equipo pasando el enlace directo. Cuando funcione, activa el portal en *Página web → Configuración*; hasta entonces, el menú *Inscripciones* sigue llevando a la URL externa.
 
 ### Avisos por correo
 

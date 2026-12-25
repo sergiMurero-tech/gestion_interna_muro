@@ -1,3 +1,5 @@
+import { confirmar } from '../../components/Dialogos'
+import { Filtros } from '../../components/admin/ui'
 import { BellRing, Download, Pencil } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
@@ -77,7 +79,7 @@ export default function AdminInscripcionesPage() {
 
   async function recordar() {
     setInfo(null)
-    if (!confirm('Se enviará un correo a las familias con documentos pendientes. ¿Continuar?')) return
+    if (!(await confirmar('¿Recordar los documentos?', { detalle: 'Se enviará un correo a las familias con documentos pendientes.', boton: 'Enviar correos' }))) return
     const { data, error: err } = await supabase.rpc('recordar_documentos', { p_temporada: temporadaId })
     if (err) return setError(err.message)
     setInfo(
@@ -160,22 +162,15 @@ export default function AdminInscripcionesPage() {
             <input aria-label="Buscar" className="input" placeholder="Buscar jugador o contacto" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
 
-          <div role="group" aria-label="Estado" className="mb-4 flex flex-wrap gap-2">
-            {(['', ...Object.keys(ESTADOS)] as (EstadoInscripcion | '')[]).map((k) => (
-              <button
-                key={k}
-                aria-pressed={estado === k}
-                onClick={() => setEstado(k)}
-                className={`min-h-[2.5rem] rounded-full border px-3.5 text-sm font-medium transition ${
-                  estado === k
-                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-950'
-                    : 'border-zinc-300 hover:bg-zinc-500/10 dark:border-zinc-700'
-                }`}
-              >
-                {k ? ESTADOS[k].label : 'Todas'} <span className="opacity-70">{k ? deTemporada.filter((i) => i.estado === k).length : deTemporada.length}</span>
-              </button>
-            ))}
-          </div>
+          <Filtros
+            nombre="Estado"
+            valor={estado}
+            onChange={setEstado}
+            opciones={[
+              { valor: '', texto: 'Todas', cuantos: deTemporada.length },
+              ...(Object.keys(ESTADOS) as EstadoInscripcion[]).map((k) => ({ valor: k, texto: ESTADOS[k].label, cuantos: deTemporada.filter((i) => i.estado === k).length })),
+            ]}
+          />
 
           {visibles.length === 0 ? (
             <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">No hay solicitudes.</div>
@@ -316,13 +311,13 @@ function RevisionModal({ inscripcion: i, temporada, equipos, parecidos: porNombr
       p_id: i.id, p_version: i.updated_at, p_estado: estado, p_mensaje: mensaje, p_equipo: equipo || null,
     }))
 
-  const alta = () => {
-    if (!confirm(`${i.nombre} ${i.apellidos} pasará ahora a ${nombreEquipo(i.equipo_id)}. ¿Continuar?`)) return
+  const alta = async () => {
+    if (!(await confirmar('¿Pasar a la plantilla?', { detalle: `${i.nombre} ${i.apellidos} pasará ahora a ${nombreEquipo(i.equipo_id)}.`, boton: 'Pasar a la plantilla' }))) return
     ejecutar(supabase.rpc('alta_inscripcion', { p_id: i.id, p_jugador: jugador === 'nuevo' ? null : jugador }))
   }
 
-  const borrar = () => {
-    if (!confirm('¿Eliminar esta solicitud, sus datos personales y sus documentos? No se puede deshacer.')) return
+  const borrar = async () => {
+    if (!(await confirmar('¿Eliminar esta solicitud?', { detalle: 'Se borrarán también sus datos personales y sus documentos. No se puede deshacer.', boton: 'Eliminar', peligro: true }))) return
     ejecutar(
       (async () => {
         // Se comprueba antes de borrar los archivos: con pagos anotados la base de datos no deja eliminarla.
@@ -461,7 +456,7 @@ function TemporadaModal({ temporada, onClose, onDone }: {
   }
 
   async function eliminar() {
-    if (!temporada || !confirm(`¿Eliminar la temporada ${temporada.nombre} y su configuración? No se puede deshacer.`)) return
+    if (!temporada || !(await confirmar(`¿Eliminar la temporada ${temporada.nombre}?`, { detalle: 'Se borrará también su configuración. No se puede deshacer.', boton: 'Eliminar', peligro: true }))) return
     setBusy(true)
     setError(null)
     const { error: err } = await supabase.from('temporadas').delete().eq('id', temporada.id)
@@ -497,7 +492,7 @@ function TemporadaModal({ temporada, onClose, onDone }: {
           <span className="label">Autorización de imagen</span>
           <textarea className="input" rows={5} value={f.texto_imagen} onChange={(e) => setF({ ...f, texto_imagen: e.target.value })} />
         </label>
-        <details className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+        <details className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
           <summary className="cursor-pointer font-medium">Traducciones de los textos legales (opcional)</summary>
           <p className="mt-2">Si dejas una vacía, la familia ve ese texto en castellano. Haz que las valide también el asesor.</p>
           {(['va', 'fr', 'en'] as const).map((k) => (

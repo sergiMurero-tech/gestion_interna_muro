@@ -1,3 +1,4 @@
+import { confirmar } from '../Dialogos'
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { leerDocumento, olvidarArchivo, requeridosDe } from '../../lib/documentos'
@@ -78,8 +79,8 @@ export default function DocumentosRevision({ inscripcion, requeridos, documentos
                       <button
                         className="btn-secondary !px-2.5 !py-1.5"
                         disabled={busy}
-                        onClick={() => {
-                          if (confirm(`¿Borrar el archivo «${r.nombre}»? Quedará anotado como validado, pero no podrás volver a verlo.`))
+                        onClick={async () => {
+                          if (await confirmar(`¿Borrar el archivo «${r.nombre}»?`, { detalle: 'Quedará anotado como validado, pero no podrás volver a verlo.', boton: 'Borrar archivo', peligro: true }))
                             hacer(async () => { await olvidarArchivo(d); await onChange() })
                         }}
                       >

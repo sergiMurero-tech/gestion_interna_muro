@@ -1,3 +1,5 @@
+import { Encabezado } from '../components/admin/ui'
+import { ArrowRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -26,24 +28,20 @@ export default function TeamsPage() {
 
   return (
     <div>
-      <h1 className="mb-4 title">Equipos</h1>
+      <Encabezado titulo="Equipos" />
       {teams.length === 0 ? (
-        <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">
-          {isAdmin
-            ? 'No hay equipos. Crea uno desde el panel de administración.'
-            : 'Aún no tienes equipos asignados. Contacta con el administrador.'}
-        </div>
+        <p className="vacio">
+          {isAdmin ? 'No hay equipos. Créalos en «Editar equipos».' : 'Aún no tienes equipos asignados. Avisa a la administración del club.'}
+        </p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {teams.map((t) => (
-            <Link
-              key={t.id}
-              to={`/gestion/equipos/${t.id}`}
-              className="card flex flex-col gap-1 p-4 transition hover:border-muro hover:shadow-md"
-            >
-              <span className="text-lg font-semibold">{t.nombre}</span>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">{t.categoria}</span>
-              <span className="text-xs text-zinc-500">{t.temporada}</span>
+            <Link key={t.id} to={`/gestion/equipos/${t.id}`} className="card group flex items-center justify-between gap-3 p-5 transition hover:border-gold dark:hover:border-gold">
+              <span>
+                <span className="block text-xl font-extrabold leading-tight [font-stretch:114%]">{t.nombre}</span>
+                <span className="mt-1 block text-sm text-zinc-600 dark:text-zinc-400">{[t.categoria, t.temporada].filter(Boolean).join(' · ')}</span>
+              </span>
+              <ArrowRight aria-hidden="true" className="shrink-0 text-accent transition group-hover:translate-x-1" />
             </Link>
           ))}
         </div>

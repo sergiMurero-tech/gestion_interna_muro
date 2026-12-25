@@ -1,3 +1,4 @@
+import { Encabezado } from '../../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import type { ContactoInfo, EstadioInfo } from '../../../types/db'
@@ -57,21 +58,18 @@ export default function WebConfigPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="title">Configuración web</h1>
-        <button className="btn-primary" onClick={save} disabled={saving}>
-          {saving ? 'Guardando…' : 'Guardar'}
-        </button>
-      </div>
+      <Encabezado volver={{ to: '/gestion/web', texto: 'Página web' }} titulo="Configuración">
+        <button className="btn-primary" onClick={save} disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+      </Encabezado>
 
-      {ok && <p className="alert-ok mb-4">Guardado</p>}
+      {ok && <p className="alert-ok mb-4" role="status">Guardado. Ya se ve en la web.</p>}
       {error && <p className="alert-error mb-4">{error}</p>}
 
-      <div className="space-y-6">
-        <section className="card space-y-3 p-5">
-          <h2 className="text-lg font-semibold">Inscripciones</h2>
-          <div>
-            <label className="label">URL de inscripciones</label>
+      <div className="max-w-3xl space-y-6">
+        <section className="card space-y-4 p-5 sm:p-7">
+          <h2 className="text-lg font-bold">Inscripciones</h2>
+          <label className="block">
+            <span className="label">Enlace a las inscripciones</span>
             <input
               className="input"
               placeholder="https://…"
@@ -79,7 +77,7 @@ export default function WebConfigPage() {
               onChange={(e) => setInscripcionesUrl(e.target.value)}
               disabled={propias}
             />
-          </div>
+          </label>
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
@@ -88,88 +86,86 @@ export default function WebConfigPage() {
               onChange={(e) => setPropias(e.target.checked)}
             />
             <span>
-              Usar el portal de inscripciones del club en lugar de la URL externa. Mientras esté sin marcar, puedes
-              probar el portal pasando el enlace <code>/inscripciones/familias</code>.
+              Usar las inscripciones de esta web en lugar del enlace de arriba. Antes de marcarlo puedes probarlas en <code>/inscripciones/familias</code>.
             </span>
           </label>
         </section>
 
-        <section className="card space-y-3 p-5">
-          <h2 className="text-lg font-semibold">Contacto</h2>
-          <div>
-            <label className="label">Dirección</label>
+        <section className="card space-y-4 p-5 sm:p-7">
+          <h2 className="text-lg font-bold">Contacto</h2>
+          <label className="block">
+            <span className="label">Dirección</span>
             <input
               className="input"
               value={contacto.direccion ?? ''}
               onChange={(e) => setContacto({ ...contacto, direccion: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Teléfono</label>
+          </label>
+          <label className="block">
+            <span className="label">Teléfono</span>
             <input
               className="input"
               value={contacto.telefono ?? ''}
               onChange={(e) => setContacto({ ...contacto, telefono: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Email</label>
+          </label>
+          <label className="block">
+            <span className="label">Correo</span>
             <input
               className="input"
               value={contacto.email ?? ''}
               onChange={(e) => setContacto({ ...contacto, email: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Facebook</label>
+          </label>
+          <label className="block">
+            <span className="label">Facebook</span>
             <input className="input" value={contacto.redes?.facebook ?? ''} onChange={(e) => setRed('facebook', e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Instagram</label>
+          </label>
+          <label className="block">
+            <span className="label">Instagram</span>
             <input className="input" value={contacto.redes?.instagram ?? ''} onChange={(e) => setRed('instagram', e.target.value)} />
-          </div>
-          <div>
-            <label className="label">X (Twitter)</label>
+          </label>
+          <label className="block">
+            <span className="label">X (Twitter)</span>
             <input className="input" value={contacto.redes?.x ?? ''} onChange={(e) => setRed('x', e.target.value)} />
-          </div>
-          <div>
-            <label className="label">YouTube</label>
+          </label>
+          <label className="block">
+            <span className="label">YouTube</span>
             <input className="input" value={contacto.redes?.youtube ?? ''} onChange={(e) => setRed('youtube', e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Mapa</label>
+          </label>
+          <label className="block">
+            <span className="label">Mapa</span>
             <textarea
               className="input"
               rows={4}
-              placeholder='Pega el código <iframe ...> de Google Maps (Compartir → Insertar un mapa)'
+              placeholder="<iframe …>"
               value={contacto.mapa_embed ?? ''}
               onChange={(e) => setContacto({ ...contacto, mapa_embed: e.target.value })}
             />
-            <p className="mt-1 text-xs text-zinc-500">
-              En Google Maps: <b>Compartir → Insertar un mapa → Copiar HTML</b>, y pégalo aquí. Si pegas una URL normal
-              de Maps, en la web se mostrará un botón “Ver ubicación” (Google no permite incrustar ese tipo de enlace).
-            </p>
-          </div>
+            <span className="ayuda">
+              En Google Maps: Compartir → Insertar un mapa → Copiar HTML, y pégalo aquí. Con un enlace normal se verá un botón en lugar del mapa.
+            </span>
+          </label>
         </section>
 
-        <section className="card space-y-3 p-5">
-          <h2 className="text-lg font-semibold">Estadio</h2>
-          <div>
-            <label className="label">Nombre</label>
+        <section className="card space-y-4 p-5 sm:p-7">
+          <h2 className="text-lg font-bold">Estadio</h2>
+          <label className="block">
+            <span className="label">Nombre</span>
             <input
               className="input"
               value={estadio.nombre ?? ''}
               onChange={(e) => setEstadio({ ...estadio, nombre: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Dirección</label>
+          </label>
+          <label className="block">
+            <span className="label">Dirección</span>
             <input
               className="input"
               value={estadio.direccion ?? ''}
               onChange={(e) => setEstadio({ ...estadio, direccion: e.target.value })}
             />
-          </div>
+          </label>
           <RichTextEditor
             label="Información"
             value={estadio.info ?? ''}

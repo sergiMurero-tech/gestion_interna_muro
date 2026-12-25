@@ -1,3 +1,5 @@
+import { avisar, confirmar } from '../../../components/Dialogos'
+import { BotonEliminar, Encabezado, Fila, Lista } from '../../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import type { MenuItem, MenuTipo } from '../../../types/db'
@@ -94,12 +96,10 @@ export default function WebMenuPage() {
 
   async function remove(m: MenuItem) {
     const isParent = items.some((i) => i.parent_id === m.id)
-    const msg = isParent
-      ? `¿Eliminar "${m.label}"? También se eliminarán sus subelementos (en cascada).`
-      : `¿Eliminar "${m.label}"?`
-    if (!confirm(msg)) return
+    const detalle = isParent ? 'También se quitarán los apartados que tiene dentro.' : undefined
+    if (!(await confirmar(`¿Quitar «${m.label}» del menú?`, { detalle, boton: 'Quitar', peligro: true }))) return
     const { error: err } = await supabase.from('menu_items').delete().eq('id', m.id)
-    if (err) return alert(err.message)
+    if (err) return avisar(err.message)
     load()
   }
 
@@ -111,58 +111,33 @@ export default function WebMenuPage() {
 
   function renderRow(m: MenuItem, indented: boolean) {
     return (
-      <div
+      <Fila
         key={m.id}
-        className={`flex flex-wrap items-center justify-between gap-3 p-4 ${indented ? 'pl-10' : ''}`}
+            compacta
+        className={indented ? '!pl-10 sm:!pl-14' : ''}
+        titulo={m.label}
+        etiquetas={!m.visible && <span className="etiqueta-gris">Oculto</span>}
+        detalle={m.destino}
       >
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-medium">
-              {indented && <span className="text-zinc-600">↳ </span>}
-              {m.label}
-            </span>
-            {!m.visible && (
-              <span className="rounded-full bg-zinc-700/50 px-2 py-0.5 text-xs text-zinc-500 dark:text-zinc-400">Oculto</span>
-            )}
-          </div>
-          <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-            {m.tipo} · {m.destino || '—'} · orden {m.orden}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-secondary" onClick={() => openEdit(m)}>
-            Editar
-          </button>
-          <button className="btn-danger" onClick={() => remove(m)}>
-            Eliminar
-          </button>
-        </div>
-      </div>
+        <button className="btn-secondary" onClick={() => openEdit(m)}>Editar</button>
+        <BotonEliminar que={m.label} onClick={() => remove(m)} />
+      </Fila>
     )
   }
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="title">Menú</h1>
-        <button className="btn-primary" onClick={openNew}>
-          + Nuevo
-        </button>
-      </div>
+      <Encabezado volver={{ to: '/gestion/web', texto: 'Página web' }} titulo="Menú" texto="Los apartados de la cabecera de la web.">
+        <button className="btn-primary" onClick={openNew}>+ Nuevo apartado</button>
+      </Encabezado>
 
-      <div className="card divide-y divide-zinc-200 dark:divide-zinc-800">
-        {items.length === 0 && <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No hay elementos de menú.</p>}
-        {parents.map((p) => (
-          <div key={p.id} className="divide-y divide-zinc-200 dark:divide-zinc-800">
-            {renderRow(p, false)}
-            {childrenOf(p.id).map((c) => renderRow(c, true))}
-          </div>
-        ))}
-      </div>
+      <Lista vacia={items.length === 0 && 'El menú está vacío.'}>
+        {parents.flatMap((p) => [renderRow(p, false), ...childrenOf(p.id).map((c) => renderRow(c, true))])}
+      </Lista>
 
       <Modal
         open={open}
-        title={editId ? 'Editar elemento' : 'Nuevo elemento'}
+        title={editId ? 'Editar apartado' : 'Nuevo apartado'}
         onClose={() => setOpen(false)}
         footer={
           <>
@@ -175,67 +150,67 @@ export default function WebMenuPage() {
           </>
         }
       >
-        <div className="space-y-3">
-          <div>
-            <label className="label">Etiqueta</label>
+        <div className="space-y-4">
+          <label className="block">
+            <span className="label">Nombre del apartado</span>
             <input
               className="input"
               value={form.label}
               onChange={(e) => setForm({ ...form, label: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Tipo</label>
+          </label>
+          <label className="block">
+            <span className="label">Lleva a</span>
             <select
               className="input"
               value={form.tipo}
               onChange={(e) => setForm({ ...form, tipo: e.target.value as MenuTipo })}
             >
-              <option value="ruta">Ruta interna</option>
-              <option value="externa">Enlace externo</option>
-              <option value="pagina">Página CMS</option>
+              <option value="ruta">Una sección de esta web</option>
+              <option value="externa">Otra web</option>
+              <option value="pagina">Una página creada en «Páginas»</option>
             </select>
-          </div>
-          <div>
-            <label className="label">Destino</label>
+          </label>
+          <label className="block">
+            <span className="label">Destino</span>
             <input
               className="input"
               value={form.destino}
               onChange={(e) => setForm({ ...form, destino: e.target.value })}
             />
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{tipoHelp[form.tipo]}</p>
-          </div>
-          <div>
-            <label className="label">Padre</label>
+            <span className="ayuda">{tipoHelp[form.tipo]}</span>
+          </label>
+          <label className="block">
+            <span className="label">Dentro de</span>
             <select
               className="input"
               value={form.parent_id ?? ''}
               onChange={(e) => setForm({ ...form, parent_id: e.target.value || null })}
             >
-              <option value="">— Sin padre (nivel principal) —</option>
+              <option value="">Ninguno: sale en la cabecera</option>
               {parentOptions.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="label">Orden</label>
+          </label>
+          <label className="block">
+            <span className="label">Posición (la 1 sale antes que la 2)</span>
             <input
               type="number"
               className="input"
               value={form.orden}
               onChange={(e) => setForm({ ...form, orden: Number(e.target.value) })}
             />
-          </div>
-          <label className="flex items-center gap-2">
+          </label>
+          <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={form.visible}
               onChange={(e) => setForm({ ...form, visible: e.target.checked })}
             />
-            <span className="text-sm">Visible</span>
+            <span>Visible</span>
           </label>
           {error && <p className="alert-error">{error}</p>}
         </div>

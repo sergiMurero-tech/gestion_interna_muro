@@ -1,5 +1,7 @@
+import { Encabezado } from '../components/admin/ui'
+import { Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import type { Equipo, Jugador, JugadorTemporada, Licencia } from '../types/db'
@@ -99,49 +101,43 @@ export default function PlayerDetailPage() {
   }
 
   if (loading) return <Spinner label="Cargando jugador…" />
-  if (!player) return <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">Jugador no encontrado.</div>
+  if (!player) return <div className="card p-6 text-center text-zinc-600 dark:text-zinc-400">Jugador no encontrado.</div>
 
   const hasLicense = !!license
 
   return (
-    <div className="mx-auto max-w-xl">
-      <Link
-        to={team ? `/gestion/equipos/${team.id}` : '/gestion'}
-        className="mb-2 inline-block text-sm text-accent hover:underline"
-      >
-        ← {team?.nombre ?? 'Equipos'}
-      </Link>
+    <div className="mx-auto max-w-2xl">
+      <Encabezado
+        volver={team ? { to: `/gestion/equipos/${team.id}`, texto: team.nombre } : { to: '/gestion', texto: 'Equipos' }}
+        titulo={player.nombre_completo}
+      />
 
-      <div className="card p-5">
-        <h1 className="title">{player.nombre_completo}</h1>
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-          <div>
-            <dt className="text-zinc-500 dark:text-zinc-400">Equipo</dt>
-            <dd className="font-medium">{team?.nombre ?? '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-zinc-500 dark:text-zinc-400">Temporada</dt>
-            <dd className="font-medium">{player.temporada || team?.temporada || '—'}</dd>
-          </div>
-          <div className="col-span-2">
-            <dt className="mb-1 text-zinc-500 dark:text-zinc-400">Estado de licencia</dt>
-            <dd>
-              <LicenseBadge has={hasLicense} />
-            </dd>
-          </div>
-          {historial.length > 1 && (
-            <div className="col-span-2">
-              <dt className="mb-1 text-zinc-500 dark:text-zinc-400">Temporadas en el club</dt>
-              {historial.map((h) => <dd key={h.temporada}>{h.temporada} · {h.equipo}</dd>)}
+      <div className="card p-5 sm:p-7">
+        <div className="flex flex-wrap items-start gap-6">
+          {player.foto_url && <img src={player.foto_url} alt="" className="h-32 w-28 rounded-2xl object-cover" />}
+          <dl className="grid min-w-0 flex-1 grid-cols-2 gap-5">
+            <div>
+              <dt className="text-sm text-zinc-600 dark:text-zinc-400">Equipo</dt>
+              <dd className="font-semibold">{team?.nombre ?? '—'}</dd>
             </div>
-          )}
-        </dl>
+            <div>
+              <dt className="text-sm text-zinc-600 dark:text-zinc-400">Temporada</dt>
+              <dd className="font-semibold">{player.temporada || team?.temporada || '—'}</dd>
+            </div>
+            <div className="col-span-2">
+              <dt className="mb-1 text-sm text-zinc-600 dark:text-zinc-400">Licencia</dt>
+              <dd><LicenseBadge has={hasLicense} /></dd>
+            </div>
+            {historial.length > 1 && (
+              <div className="col-span-2">
+                <dt className="mb-1 text-sm text-zinc-600 dark:text-zinc-400">Temporadas en el club</dt>
+                {historial.map((h) => <dd key={h.temporada}>{h.temporada} · {h.equipo}</dd>)}
+              </div>
+            )}
+          </dl>
+        </div>
 
-        {!hasLicense && (
-          <div className="mt-5 rounded-lg bg-red-500/15 p-4 text-sm text-red-300">
-            Este jugador no tiene licencia federativa subida. Contacte con el administrador.
-          </div>
-        )}
+        {!hasLicense && <p className="alert-error mt-6">Falta subir su licencia federativa. Avisa a la administración del club.</p>}
 
         {!showFlow ? (
           <button
@@ -156,28 +152,27 @@ export default function PlayerDetailPage() {
             {!docs && (
               <>
                 <div>
-                  <label className="label">Fecha del parte (por defecto, hoy)</label>
+                  <label className="label" htmlFor="fecha">Fecha del parte</label>
                   <input
+                    id="fecha"
                     type="date"
                     className="input"
                     value={fecha}
                     onChange={(e) => setFecha(e.target.value)}
                   />
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    Solo se rellena la fecha del parte. La fecha de lesión y el resto los completa el médico.
+                  <p className="ayuda">
+                    El resto del parte lo rellena el médico.
                   </p>
                 </div>
                 <button className="btn-primary w-full" onClick={handleGenerate} disabled={working}>
-                  {working ? 'Generando…' : 'Generar parte + licencia'}
+                  {working ? 'Preparando…' : 'Preparar parte y licencia'}
                 </button>
               </>
             )}
 
             {docs && (
               <div className="space-y-3">
-                <p className="alert-ok">
-                  Listo. Descarga o comparte los documentos:
-                </p>
+                <p className="alert-ok">Listo. Descarga o comparte los documentos.</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button className="btn-secondary" onClick={() => downloadBlob(docs[0].blob, docs[0].filename)}>
                     Descargar parte
@@ -187,7 +182,7 @@ export default function PlayerDetailPage() {
                   </button>
                 </div>
                 <button className="btn-primary w-full" onClick={handleShare}>
-                  Compartir parte + licencia
+                  <Share2 size={18} aria-hidden="true" /> Compartir los dos
                 </button>
                 <div className="grid grid-cols-2 gap-2">
                   <a
@@ -210,12 +205,11 @@ export default function PlayerDetailPage() {
                     Correo
                   </a>
                 </div>
-                <p className="text-xs text-zinc-500">
-                  En WhatsApp/Correo se descargan los PDF para que los adjuntes. En móvil, usa “Compartir” para
-                  enviarlos directamente.
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                  En el móvil, «Compartir» los envía directamente. Con WhatsApp o Correo se descargan para que los adjuntes tú.
                 </p>
                 <button
-                  className="w-full text-center text-sm text-zinc-500 dark:text-zinc-400 hover:underline"
+                  className="btn w-full hover:bg-zinc-500/10"
                   onClick={() => {
                     setDocs(null)
                     setShowFlow(false)
@@ -228,7 +222,7 @@ export default function PlayerDetailPage() {
             )}
 
             {error && <p className="alert-error">{error}</p>}
-            {msg && !docs && <p className="text-sm text-green-300">{msg}</p>}
+            {msg && !docs && <p className="text-sm text-green-800 dark:text-green-300">{msg}</p>}
           </div>
         )}
       </div>

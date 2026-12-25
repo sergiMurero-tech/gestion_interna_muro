@@ -1,3 +1,4 @@
+import { Encabezado, Fila, Lista } from '../../components/admin/ui'
 import { ArrowRight, FileBadge, ShieldHalf, UserCog, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -83,7 +84,7 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <h1 className="title mb-6">Panel</h1>
+      <Encabezado titulo="Panel" />
       <div className="grid gap-4 lg:grid-cols-[1.1fr_2fr]">
         <Link
           to="/gestion/admin/licencias?filtro=sin"
@@ -108,35 +109,16 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <h2 className="mb-3 mt-10 text-xl font-bold">Últimos documentos generados</h2>
-      <div className="card overflow-x-auto">
-        {recent.length === 0 ? (
-          <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">Todavía no se ha generado documentación.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-zinc-600 dark:text-zinc-400">
-              <tr>
-                <th className="font-medium px-5 py-3">Fecha</th>
-                <th className="font-medium px-5 py-3">Jugador</th>
-                <th className="font-medium px-5 py-3">Equipo</th>
-                <th className="font-medium px-5 py-3">Generado por</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((d) => (
-                <tr key={d.id} className="border-t border-zinc-200 dark:border-zinc-800">
-                  <td className="whitespace-nowrap px-5 py-3">
-                    {new Date(d.fecha_generacion).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
-                  </td>
-                  <td className="px-5 py-3">{d.jugador}</td>
-                  <td className="px-5 py-3">{d.equipo}</td>
-                  <td className="px-5 py-3">{d.usuario}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <h2 className="mb-3 mt-10 text-xl font-bold">Últimos partes de lesión</h2>
+      <Lista vacia={recent.length === 0 && 'Todavía no se ha preparado ningún documento.'}>
+        {recent.map((d) => (
+          <Fila key={d.id} titulo={d.jugador} detalle={`${d.equipo} · por ${d.usuario}`}>
+            <time dateTime={d.fecha_generacion} className="text-sm text-zinc-600 dark:text-zinc-400">
+              {new Date(d.fecha_generacion).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}
+            </time>
+          </Fila>
+        ))}
+      </Lista>
     </div>
   )
 }

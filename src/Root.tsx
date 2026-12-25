@@ -1,6 +1,7 @@
 import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import ErrorBoundary from './components/ErrorBoundary'
+import Dialogos from './components/Dialogos'
 import App from './App'
 
 export default function Root() {
@@ -10,6 +11,7 @@ export default function Root() {
         <AuthProvider>
           <App />
         </AuthProvider>
+        <Dialogos />
       </BrowserRouter>
     </ErrorBoundary>
   )

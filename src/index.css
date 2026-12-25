@@ -39,6 +39,12 @@ html, body, #root { height: 100%; }
   }
   .label { @apply mb-1.5 block text-sm font-semibold text-zinc-800 dark:text-zinc-200; }
 
+  .vacio { @apply rounded-2xl border border-dashed border-zinc-300 px-6 py-10 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400; }
+  .ayuda { @apply mt-1.5 block text-sm text-zinc-600 dark:text-zinc-400; }
+  .etiqueta-verde { @apply badge bg-green-600/15 text-green-800 dark:text-green-300; }
+  .etiqueta-oro { @apply badge bg-gold/20 text-accent; }
+  .etiqueta-gris { @apply badge bg-zinc-500/15 text-zinc-700 dark:text-zinc-300; }
+
   .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold; }
 
   .alert-error { @apply rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-200; }
@@ -55,8 +61,6 @@ html, body, #root { height: 100%; }
   .richtext a { @apply text-accent underline underline-offset-4; }
   .richtext img { @apply my-6 rounded-2xl; }
   .richtext blockquote { @apply my-6 pl-6 text-xl font-semibold text-zinc-900 dark:text-white; }
-
-  /* Las barras del escudo: cinco de oro y cuatro rojas. */
 }
 
 /* ---------- Desplegables ---------- */

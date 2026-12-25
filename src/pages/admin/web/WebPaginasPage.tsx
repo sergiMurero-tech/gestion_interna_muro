@@ -1,3 +1,5 @@
+import { avisar, confirmar } from '../../../components/Dialogos'
+import { BotonEliminar, Encabezado, Fila, Lista } from '../../../components/admin/ui'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import type { Pagina } from '../../../types/db'
@@ -114,9 +116,9 @@ export default function WebPaginasPage() {
   }
 
   async function remove(p: Pagina) {
-    if (!confirm(`¿Eliminar la página "${p.titulo}"?`)) return
+    if (!(await confirmar(`¿Eliminar la página «${p.titulo}»?`, { detalle: 'No se puede deshacer.', boton: 'Eliminar', peligro: true }))) return
     const { error: err } = await supabase.from('paginas').delete().eq('id', p.id)
-    if (err) return alert(err.message)
+    if (err) return avisar(err.message)
     load()
   }
 
@@ -126,41 +128,24 @@ export default function WebPaginasPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="title">Páginas</h1>
-        <button className="btn-primary" onClick={openNew}>
-          + Nueva
-        </button>
-      </div>
+      <Encabezado volver={{ to: '/gestion/web', texto: 'Página web' }} titulo="Páginas" texto="La historia del club y otras páginas de texto.">
+        <button className="btn-primary" onClick={openNew}>+ Nueva página</button>
+      </Encabezado>
 
-      <div className="card divide-y divide-zinc-200 dark:divide-zinc-800">
-        {items.length === 0 && <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No hay páginas.</p>}
+      <Lista vacia={items.length === 0 && 'Todavía no hay páginas.'}>
         {items.map((p) => (
-          <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="truncate font-medium">{p.titulo}</span>
-                {p.publicada ? (
-                  <span className="rounded-full bg-green-600/20 px-2 py-0.5 text-xs text-green-400">Publicada</span>
-                ) : (
-                  <span className="rounded-full bg-zinc-700/50 px-2 py-0.5 text-xs text-zinc-500 dark:text-zinc-400">Borrador</span>
-                )}
-              </div>
-              <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                /{p.slug} · orden {p.orden}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button className="btn-secondary" onClick={() => openEdit(p)}>
-                Editar
-              </button>
-              <button className="btn-danger" onClick={() => remove(p)}>
-                Eliminar
-              </button>
-            </div>
-          </div>
+          <Fila
+            key={p.id}
+            compacta
+            titulo={p.titulo}
+            etiquetas={p.publicada ? <span className="etiqueta-verde">Publicada</span> : <span className="etiqueta-gris">Borrador</span>}
+            detalle={p.slug === 'historia' ? 'Se ve en Club → Historia' : `Se ve en /p/${p.slug}`}
+          >
+            <button className="btn-secondary" onClick={() => openEdit(p)}>Editar</button>
+            <BotonEliminar que={p.titulo} onClick={() => remove(p)} />
+          </Fila>
         ))}
-      </div>
+      </Lista>
 
       <Modal
         open={open}
@@ -177,27 +162,27 @@ export default function WebPaginasPage() {
           </>
         }
       >
-        <div className="space-y-3">
-          <div>
-            <label className="label">Título</label>
+        <div className="space-y-4">
+          <label className="block">
+            <span className="label">Título</span>
             <input
               className="input"
               value={form.titulo}
               onChange={(e) => setForm({ ...form, titulo: e.target.value })}
             />
-          </div>
-          <div>
-            <label className="label">Slug</label>
+          </label>
+          <label className="block">
+            <span className="label">Dirección en la web (opcional)</span>
             <input
               className="input"
-              placeholder="se genera del título si lo dejas vacío"
+              placeholder="Se crea sola a partir del título"
               value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
             />
             {currentSlug === 'historia' && (
               <p className="mt-1 alert-info">Esta es la página de Club → Historia. Puedes editarla con normalidad.</p>
             )}
-          </div>
+          </label>
           <RichTextEditor
             label="Contenido"
             value={form.contenido}
@@ -215,22 +200,22 @@ export default function WebPaginasPage() {
             folder="paginas"
             label="Galería"
           />
-          <div>
-            <label className="label">Orden</label>
+          <label className="block">
+            <span className="label">Posición (la 1 sale antes que la 2)</span>
             <input
               type="number"
               className="input"
               value={form.orden}
               onChange={(e) => setForm({ ...form, orden: Number(e.target.value) })}
             />
-          </div>
-          <label className="flex items-center gap-2">
+          </label>
+          <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={form.publicada}
               onChange={(e) => setForm({ ...form, publicada: e.target.checked })}
             />
-            <span className="text-sm">Publicada</span>
+            <span>Publicada</span>
           </label>
           {error && <p className="alert-error">{error}</p>}
         </div>
