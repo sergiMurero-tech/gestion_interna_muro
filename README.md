@@ -85,7 +85,7 @@ Si un correo falla se reintenta hasta 5 veces. Los que llevan más de 3 días si
 
 ### Documentos
 
-Se guardan en el bucket privado `inscripciones` y solo los ven la familia y los administradores, con enlaces que caducan en un minuto. Las fotos se reducen y pierden la ubicación GPS antes de subirse. Cuando ya no haga falta la copia de un documento validado, usa *Borrar archivo*: queda anotado que se validó.
+Se guardan en el bucket privado `inscripciones` y solo los ven la familia y los administradores. Se abren dentro de la propia página, sin crear enlaces que se puedan compartir. Las fotos se reducen y pierden la ubicación GPS antes de subirse. Cuando ya no haga falta la copia de un documento validado, usa *Borrar archivo*: queda anotado que se validó.
 
 ### Cuotas
 

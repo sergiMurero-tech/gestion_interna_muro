@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { abrirDocumento, olvidarArchivo, requeridosDe } from '../../lib/documentos'
+import { leerDocumento, olvidarArchivo, requeridosDe } from '../../lib/documentos'
 import type { DocumentoRequerido, Inscripcion, InscripcionDocumento } from '../../types/db'
+import VisorDocumento from '../VisorDocumento'
 
 interface Props {
   inscripcion: Inscripcion
@@ -15,6 +16,7 @@ export default function DocumentosRevision({ inscripcion, requeridos, documentos
   const [error, setError] = useState<string | null>(null)
   const [rechazando, setRechazando] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
+  const [visto, setVisto] = useState<{ titulo: string; archivo: Blob } | null>(null)
   const suyos = documentos.filter((d) => d.inscripcion_id === inscripcion.id)
   // También los ya entregados que dejaran de corresponderle (p. ej. al corregir la fecha de nacimiento).
   const aplicables = requeridosDe(inscripcion, requeridos)
@@ -65,7 +67,7 @@ export default function DocumentosRevision({ inscripcion, requeridos, documentos
                 </div>
                 {d && path && (
                   <div className="flex flex-wrap gap-1.5 text-xs">
-                    <button className="btn-secondary !px-2.5 !py-1.5" disabled={busy} onClick={() => hacer(() => abrirDocumento(path))}>Ver</button>
+                    <button className="btn-secondary !px-2.5 !py-1.5" disabled={busy} onClick={() => hacer(async () => setVisto({ titulo: r.nombre, archivo: await leerDocumento(path) }))}>Ver</button>
                     {d.estado !== 'valido' && (
                       <button className="btn-secondary !px-2.5 !py-1.5" disabled={busy} onClick={() => revisar(d, true)}>Validar</button>
                     )}
@@ -98,6 +100,7 @@ export default function DocumentosRevision({ inscripcion, requeridos, documentos
         })}
       </ul>
       {error && <p role="alert" className="alert-error mt-2">{error}</p>}
+      {visto && <VisorDocumento {...visto} onClose={() => setVisto(null)} />}
     </section>
   )
 }

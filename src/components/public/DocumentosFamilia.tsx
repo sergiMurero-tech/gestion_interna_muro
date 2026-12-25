@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { abrirDocumento, requeridosDe, subirDocumento } from '../../lib/documentos'
+import { leerDocumento, requeridosDe, subirDocumento } from '../../lib/documentos'
 import type { DocumentoRequerido, Inscripcion, InscripcionDocumento } from '../../types/db'
+import VisorDocumento from '../VisorDocumento'
 
 interface Props {
   inscripcion: Inscripcion
@@ -12,6 +13,7 @@ interface Props {
 export default function DocumentosFamilia({ inscripcion, requeridos, documentos, onChange }: Props) {
   const [subiendo, setSubiendo] = useState<string | null>(null)
   const [error, setError] = useState<{ id: string; msg: string } | null>(null)
+  const [visto, setVisto] = useState<{ titulo: string; archivo: Blob } | null>(null)
   const lista = requeridosDe(inscripcion, requeridos)
   if (lista.length === 0 || inscripcion.estado === 'rechazada') return null
 
@@ -62,7 +64,7 @@ export default function DocumentosFamilia({ inscripcion, requeridos, documentos,
                 </div>
                 <div className="flex gap-2">
                   {path && (
-                    <button className="btn-secondary" onClick={() => hacer(r.id, () => abrirDocumento(path))}>Ver</button>
+                    <button className="btn-secondary" onClick={() => hacer(r.id, async () => setVisto({ titulo: r.nombre, archivo: await leerDocumento(path) }))}>Ver</button>
                   )}
                   {d?.estado !== 'valido' && (
                     <label className={`cursor-pointer focus-within:ring-2 focus-within:ring-gold ${!d || d.estado === 'rechazado' ? 'btn-primary' : 'btn-secondary'} ${subiendo ? 'pointer-events-none opacity-50' : ''}`}>
@@ -88,6 +90,7 @@ export default function DocumentosFamilia({ inscripcion, requeridos, documentos,
           )
         })}
       </ul>
+      {visto && <VisorDocumento {...visto} onClose={() => setVisto(null)} />}
     </section>
   )
 }

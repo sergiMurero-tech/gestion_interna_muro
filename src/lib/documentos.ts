@@ -75,19 +75,11 @@ export async function subirDocumento(inscripcionId: string, requeridoId: string,
   if (err) throw new Error(err.message)
 }
 
-/** Abre el archivo con un enlace privado que caduca en un minuto. */
-export async function abrirDocumento(path: string): Promise<void> {
-  // La pestaña se abre antes de esperar para que el navegador no la bloquee.
-  const w = window.open('', '_blank')
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60)
-  if (error || !data) {
-    w?.close()
-    throw new Error('No se ha podido abrir el archivo.')
-  }
-  if (w) {
-    w.opener = null
-    w.location.replace(data.signedUrl)
-  } else window.location.assign(data.signedUrl)
+/** Descarga el archivo con la sesión del usuario: no se crea ningún enlace que se pueda compartir. */
+export async function leerDocumento(path: string): Promise<Blob> {
+  const { data, error } = await supabase.storage.from(BUCKET).download(path)
+  if (error || !data) throw new Error('No se ha podido abrir el archivo.')
+  return data
 }
 
 async function borrar(paths: string[]): Promise<void> {
