@@ -127,8 +127,8 @@ function AccesoFamilias() {
       </form>
       </div>
       <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-950 p-7 text-white sm:p-10 dark:bg-zinc-900">
-        <Emblema className="absolute -right-24 -top-24 -z-10 w-72 sm:-right-20 sm:w-80" />
-        <h2 className="max-w-[11rem] pb-10 sm:max-w-[14rem] text-3xl font-extrabold leading-tight sm:pb-16">{t('Inscripción en tres pasos')}</h2>
+        <Emblema className="absolute -right-20 -top-24 -z-10 hidden w-80 sm:block lg:hidden xl:block" />
+        <h2 className="mb-8 text-3xl font-extrabold leading-tight sm:min-h-[11rem] sm:max-w-[14rem] lg:min-h-0 xl:min-h-[11rem]">{t('Inscripción en tres pasos')}</h2>
         <ol className="space-y-6">
           {PASOS.map(({ icono: Icono, titulo, texto }) => (
             <li key={titulo} className="flex gap-4">
