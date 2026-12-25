@@ -321,9 +321,9 @@ function RevisionModal({ inscripcion: i, temporada, equipos, parecidos: porNombr
     ejecutar(
       (async () => {
         // Se comprueba antes de borrar los archivos: con pagos anotados la base de datos no deja eliminarla.
-        const { data, error: err } = await supabase.from('recibos').select('id').eq('inscripcion_id', i.id).eq('estado', 'pagado')
+        const { data, error: err } = await supabase.rpc('puede_eliminarse', { p_inscripcion: i.id })
         if (err) return { error: err }
-        if (data.length) return { error: { message: 'Tiene pagos anotados y no se puede eliminar. Míralos en Cuotas.' } }
+        if (!data) return { error: { message: 'Tiene pagos anotados y no se puede eliminar. Míralos en Cuotas.' } }
         try {
           await borrarArchivosDe(i.id)
         } catch (e) {

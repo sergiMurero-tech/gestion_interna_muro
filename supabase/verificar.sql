@@ -38,6 +38,13 @@ with c (orden, bloque, comprobacion, ok) as (
       and not coalesce(has_table_privilege('anon', to_regclass('public.jugador_temporadas'), 'select'), true)),
   (50, 'F. Idiomas (0015)', 'Idioma de cada familia', to_regprocedure('public.guardar_idioma(text)') is not null and coalesce(has_function_privilege('service_role', to_regprocedure('public.idioma_aviso(uuid)'), 'execute'), false)),
   (51, 'F. Idiomas (0015)', 'Textos legales traducidos', to_regprocedure('public.guardar_inscripcion_idioma(uuid,uuid,jsonb,boolean,boolean,text)') is not null
-      and exists (select 1 from pg_constraint where conname = 'temporadas_traducciones_listas'))
+      and exists (select 1 from pg_constraint where conname = 'temporadas_traducciones_listas')),
+  (60, 'G. Pago con tarjeta (0016)', 'Tablas creadas', to_regclass('public.pagos') is not null and to_regclass('public.pago_tarjetas') is not null and to_regclass('public.pago_clientes') is not null),
+  (61, 'G. Pago con tarjeta (0016)', 'Un recibo no se cobra dos veces', exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'pagos_uno_vivo')),
+  (62, 'G. Pago con tarjeta (0016)', 'Datos de pago protegidos', coalesce((select bool_and(relrowsecurity) and count(*) = 3 from pg_class where oid in (to_regclass('public.pagos'), to_regclass('public.pago_tarjetas'), to_regclass('public.pago_clientes'))), false)
+      and not coalesce(has_table_privilege('authenticated', to_regclass('public.pago_tarjetas'), 'select'), true)),
+  (63, 'G. Pago con tarjeta (0016)', 'Solo el servidor puede cobrar', coalesce(has_function_privilege('service_role', to_regprocedure('public.tomar_cobros(boolean,integer)'), 'execute')
+      and not has_function_privilege('authenticated', to_regprocedure('public.tomar_cobros(boolean,integer)'), 'execute')
+      and not has_function_privilege('authenticated', to_regprocedure('public.confirmar_pago(uuid,text,integer,boolean)'), 'execute'), false))
 )
 select bloque, comprobacion, case when ok then 'OK' else 'FALTA' end as resultado from c order by orden;

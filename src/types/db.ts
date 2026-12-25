@@ -233,6 +233,9 @@ export interface TemporadaPagos {
   plazos: Plazo[]
   descuento_hermano: number
   instrucciones: string
+  /** Se paga al enviar la solicitud y se descuenta de la cuota. 0 = no hay. */
+  reserva: number
+  tarjeta_activa: boolean
 }
 
 export interface Recibo {
@@ -244,10 +247,44 @@ export interface Recibo {
   vence: string
   estado: 'pendiente' | 'pagado' | 'anulado'
   metodo: string | null
+  /** Solo los de tipo «cuota» se cobran solos. */
+  tipo: 'reserva' | 'cuota' | 'suelto'
+  cobro_error: string
   pagado_el: string | null
   created_at: string
   updated_at: string
 }
+
+/** Tarjeta que la familia ha autorizado para los plazos. Nunca incluye el número. */
+export interface PagoTarjeta {
+  inscripcion_id: string
+  temporada_id: string
+  prueba: boolean
+  marca: string
+  ultimos4: string
+  activa: boolean
+  tope: number
+  autorizado_at: string
+}
+export const COLUMNAS_TARJETA = 'inscripcion_id,temporada_id,prueba,marca,ultimos4,activa,tope,autorizado_at'
+
+/** Intento de cobro con tarjeta. */
+export interface Pago {
+  id: string
+  temporada_id: string
+  inscripcion_id: string
+  recibo_id: string | null
+  origen: 'web' | 'automatico'
+  estado: 'abierto' | 'cobrando' | 'revisar' | 'pagado' | 'fallido' | 'caducado' | 'sobrante' | 'devuelto'
+  importe: number
+  devuelto: number
+  reclamado: boolean
+  prueba: boolean
+  intento: string | null
+  error: string
+  created_at: string
+}
+export const COLUMNAS_PAGO = 'id,temporada_id,inscripcion_id,recibo_id,origen,estado,importe,devuelto,reclamado,prueba,intento,error,created_at'
 
 export interface JugadorTemporada {
   jugador_id: string

@@ -1,5 +1,5 @@
 import { csv, fechaEs } from './inscripciones'
-import type { CuotaCategoria, Inscripcion, Plazo, Recibo } from '../types/db'
+import type { CuotaCategoria, Inscripcion, PagoTarjeta, Plazo, Recibo } from '../types/db'
 
 export const CATEGORIAS = ['Querubín', 'Prebenjamín', 'Benjamín', 'Alevín', 'Infantil', 'Cadete', 'Juvenil', 'Amateur']
 /** Punto de partida al configurar una temporada. F8: 300 €, F11: 350 €. Amateur no paga cuota. */
@@ -7,10 +7,12 @@ export const CUOTAS_HABITUALES: CuotaCategoria[] = [
   ...['Querubín', 'Prebenjamín', 'Benjamín', 'Alevín'].map((categoria) => ({ categoria, importe: 300 })),
   ...['Infantil', 'Cadete', 'Juvenil'].map((categoria) => ({ categoria, importe: 350 })),
 ]
-/** Dos pagos iguales: 15 de septiembre y 15 de diciembre del año en que empieza la temporada. */
+/** Reserva al inscribirse. Se descuenta de la cuota. */
+export const RESERVA_HABITUAL = 50
+/** El resto, en dos partes iguales: finales de agosto y de diciembre del año en que empieza la temporada. */
 export const plazosHabituales = (temporada: string): Plazo[] => [
-  { nombre: 'Primer pago', porcentaje: 50, vence: `${temporada.slice(0, 4)}-09-15` },
-  { nombre: 'Segundo pago', porcentaje: 50, vence: `${temporada.slice(0, 4)}-12-15` },
+  { nombre: 'Primer pago', porcentaje: 50, vence: `${temporada.slice(0, 4)}-08-30` },
+  { nombre: 'Segundo pago', porcentaje: 50, vence: `${temporada.slice(0, 4)}-12-30` },
 ]
 
 export const METODOS: Record<string, string> = {
@@ -30,6 +32,9 @@ export const hoyIso = () => new Date().toLocaleDateString('sv-SE')
 
 export const estadoCobro = (r: Recibo, hoy = hoyIso()): EstadoCobro =>
   r.estado === 'pendiente' && r.vence < hoy ? 'vencido' : r.estado
+
+const MARCAS: Record<string, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' }
+export const nombreTarjeta = (t: PagoTarjeta) => `${MARCAS[t.marca] ?? ''} ···· ${t.ultimos4}`.trim()
 
 const formato = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
 export const euros = (n: number) => formato.format(n)

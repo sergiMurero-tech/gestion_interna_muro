@@ -1,3 +1,7 @@
 # La función se protege con la cabecera x-avisos-secret, no con un usuario.
 [functions.enviar-avisos]
 verify_jwt = false
+
+# La función comprueba ella misma la firma de Stripe, la clave de la tarea o la sesión de la familia.
+[functions.pagos]
+verify_jwt = false

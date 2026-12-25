@@ -100,12 +100,32 @@ Se guardan en el bucket privado `inscripciones` y solo los ven la familia y los 
 
 En *Gestión → Cuotas → Configurar* se indican la cuota de cada categoría, los plazos (en porcentaje), el descuento por hermano y cómo se paga. *Generar recibos* crea los de las solicitudes aceptadas que aún no tienen; se puede repetir sin duplicar. La categoría es la del equipo asignado y, si no hay equipo, la que toca por edad.
 
-La app **no cobra**: la familia ve los importes, las fechas y las instrucciones, y el club marca cada recibo como pagado. El pago con tarjeta o Bizum dentro de la web requiere contratar un TPV y no está hecho. Los recibos son un control interno, no facturas.
+Sin la tarjeta activada, la app **no cobra**: la familia ve los importes, las fechas y las instrucciones, y el club marca cada recibo como pagado. Los recibos son un control interno, no facturas.
 
+- Reserva de plaza: si se indica un importe, se crea al enviar la solicitud y se descuenta de la cuota. Los plazos reparten el resto. No se crea si la categoría no tiene cuota. Hay que guardarla **antes** de abrir las inscripciones.
 - Becas y reducciones: se marcan por jugador y temporada en *Becas y reducciones*. Al becado no se le crean recibos; con cuota reducida se reparte el importe acordado entre los plazos. No se guarda el motivo y los entrenadores no lo ven. No pasan solas a la temporada siguiente.
 - Hermanos: cuentan los inscritos con el mismo correo. Si cada progenitor inscribe a uno, hay que ajustarlo a mano (anular y crear un recibo suelto).
 - Si una solicitud deja de estar aceptada, se anulan sus recibos pendientes y se conservan los pagados.
 - Una solicitud con pagos anotados no se puede eliminar.
+
+### Pago con tarjeta
+
+Requiere `0016_pagos_tarjeta.sql`, la función `supabase/functions/pagos` y volver a desplegar `enviar-avisos`. Los números de tarjeta se escriben en la página de Stripe; aquí solo se guarda una referencia y los 4 últimos dígitos.
+
+1. En Stripe, con el **modo de prueba** activado: *Desarrolladores → Claves de API*, copia la clave secreta (`sk_test_…`).
+2. Supabase → *Edge Functions*: crea `pagos` con `index.ts` y **desactiva “Verify JWT”**. Actualiza también `enviar-avisos`.
+3. Stripe → *Desarrolladores → Webhooks → Añadir destino*: `https://<proyecto>.supabase.co/functions/v1/pagos`, con los eventos `payment_intent.succeeded`, `checkout.session.completed`, `checkout.session.expired`, `charge.refunded` y `charge.dispute.created`. Copia su secreto de firma (`whsec_…`).
+4. Supabase → *Edge Functions → Secrets*: `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET`. Nunca en GitHub ni por chat.
+5. *Integrations → Cron*: tarea `pagos`, `0 8-19 * * *`, tipo *Edge Function*, POST, con la cabecera `x-avisos-secret` y el mismo valor que la de `enviar-avisos`.
+6. *Gestión → Cuotas → Configurar*: marca *Pago con tarjeta en la web*.
+7. Prueba con la tarjeta `4242 4242 4242 4242` (cualquier fecha futura y CVC). `4000 0000 0000 0341` se guarda bien, pero falla al cobrarla después.
+8. Para cobrar de verdad, repite 1, 3 y 4 en modo real. Las tarjetas y los pagos de prueba no se mezclan con los reales, pero los recibos pagados en pruebas quedan marcados como *Prueba*: usa una temporada o solicitudes inventadas y bórralas después.
+
+Cómo cobra los plazos: 5 días antes sale un correo con el importe y la fecha, y el cobro no se hace hasta 2 días después de enviado, nunca antes de la fecha límite. Solo se cobran los plazos de la cuota (no los recibos sueltos), con la solicitud aceptada y hasta el máximo que autorizó la familia. Si falla, se avisa y se reintenta cada 3 días, como mucho 3 veces por tarjeta; si la tarjeta ya no vale, no se insiste.
+
+- Un recibo solo puede tener un intento de pago a la vez: lo impide la base de datos. Si se corta la conexión, se repite la misma orden, que Stripe no cobra dos veces.
+- Las devoluciones se hacen en Stripe; el recibo se actualiza solo. *Cuotas* muestra en rojo los cobros que hay que revisar o devolver.
+- Desmarcar *Pago con tarjeta* detiene los cobros automáticos de esa temporada.
 
 ### Renovaciones
 

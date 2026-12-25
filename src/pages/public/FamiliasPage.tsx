@@ -5,7 +5,8 @@ import { cambiarIdioma, idiomaElegido, useIdioma, type Idioma } from '../../lib/
 import { useAuth } from '../../context/AuthContext'
 import { ESTADOS, fechaEs, renovables } from '../../lib/inscripciones'
 import { documentosQueFaltan } from '../../lib/documentos'
-import type { DocumentoRequerido, Inscripcion, InscripcionDocumento, Profile, Recibo, Temporada, TemporadaPagos } from '../../types/db'
+import { limpiarVuelta, pedirPago, vueltaDePago } from '../../lib/pagos'
+import { COLUMNAS_TARJETA, type DocumentoRequerido, type Inscripcion, type InscripcionDocumento, type PagoTarjeta, type Profile, type Recibo, type Temporada, type TemporadaPagos } from '../../types/db'
 import Spinner from '../../components/Spinner'
 import CuotasFamilia from '../../components/public/CuotasFamilia'
 import DocumentosFamilia from '../../components/public/DocumentosFamilia'
@@ -153,6 +154,9 @@ function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
   const [documentos, setDocumentos] = useState<InscripcionDocumento[]>([])
   const [recibos, setRecibos] = useState<Recibo[]>([])
   const [pagos, setPagos] = useState<TemporadaPagos[]>([])
+  const [tarjetas, setTarjetas] = useState<PagoTarjeta[]>([])
+  const [vuelta] = useState(vueltaDePago)
+  const [avisoPago, setAvisoPago] = useState<'ok' | 'no' | 'mirando' | null>(vuelta && (vuelta.ok ? 'mirando' : 'no'))
   const [renueva, setRenueva] = useState<Inscripcion | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -161,27 +165,35 @@ function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
   const [editando, setEditando] = useState<Inscripcion | null | undefined>(undefined)
 
   const load = useCallback(async () => {
-    const [te, i, r, d, c, p] = await Promise.all([
+    const [te, i, r, d, c, p, ta] = await Promise.all([
       supabase.from('temporadas').select('*'),
       supabase.from('inscripciones').select('*').order('created_at', { ascending: false }),
       supabase.from('documentos_requeridos').select('*').order('orden'),
       supabase.from('inscripcion_documentos').select('*'),
       supabase.from('recibos').select('*').order('vence'),
       supabase.from('temporada_pagos').select('*'),
+      supabase.from('pago_tarjetas').select(COLUMNAS_TARJETA),
     ])
-    setError(te.error || i.error || r.error || d.error || c.error || p.error ? 'No se han podido cargar todos los datos. Recarga la página.' : null)
+    setError(te.error || i.error || r.error || d.error || c.error || p.error || ta.error ? 'No se han podido cargar todos los datos. Recarga la página.' : null)
     setTemporadas((te.data ?? []) as Temporada[])
     setLista((i.data ?? []) as Inscripcion[])
     setRequeridos((r.data ?? []) as DocumentoRequerido[])
     setDocumentos((d.data ?? []) as InscripcionDocumento[])
     setRecibos((c.data ?? []) as Recibo[])
     setPagos((p.data ?? []) as TemporadaPagos[])
+    setTarjetas((ta.data ?? []) as PagoTarjeta[])
     setLoading(false)
   }, [])
 
   useEffect(() => {
-    load()
-  }, [load])
+    load().then(limpiarVuelta)
+    // Al volver de Stripe se comprueba el resultado sin esperar a que llegue su aviso.
+    if (vuelta?.ok) pedirPago({ accion: 'comprobar', inscripcion: vuelta.solicitud }).then(async ({ error: e }) => {
+      await load()
+      setAvisoPago(e ? null : 'ok')
+      if (e) setError('No hemos podido comprobar el pago todavía. No vuelvas a pagar: recarga la página en unos minutos.')
+    })
+  }, [load, vuelta])
 
   if (loading) return <Spinner label={t('Cargando solicitudes…')} />
 
@@ -229,8 +241,12 @@ function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
           {t('Solicitud enviada.')} {t(lista.some((i) => i.estado === 'enviada' && documentosQueFaltan(i, requeridos, documentos).length > 0)
             ? 'Ahora sube los documentos que faltan, más abajo.'
             : 'Entra aquí con tu correo para ver la respuesta del club.')}
+          {recibos.some((r) => r.tipo === 'reserva' && r.estado === 'pendiente') && ` ${t('No olvides pagar la reserva de plaza.')}`}
         </p>
       )}
+      {avisoPago === 'mirando' && <p role="status" className="alert-info mb-4">{t('Comprobando el pago…')}</p>}
+      {avisoPago === 'ok' && <p role="status" className="alert-ok mb-4">{t('Hecho. Ya ves abajo cómo quedan tus pagos.')}</p>}
+      {avisoPago === 'no' && <p role="status" className="alert-info mb-4">{t('No se ha completado el pago. Puedes volver a intentarlo cuando quieras.')}</p>}
       {error && <p role="alert" className="alert-error mb-4">{tr(error)}</p>}
       {!abierta && <p className="alert-info mb-4">{t('Ahora mismo no hay inscripciones abiertas.')}</p>}
 
@@ -282,9 +298,11 @@ function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
                 </button>
               )}
               <CuotasFamilia
-                becado={i.estado === 'aceptada' && i.cuota_especial === 0}
+                inscripcion={i}
                 recibos={recibos.filter((r) => r.inscripcion_id === i.id)}
-                instrucciones={pagos.find((p) => p.temporada_id === i.temporada_id)?.instrucciones ?? ''}
+                config={pagos.find((p) => p.temporada_id === i.temporada_id) ?? null}
+                tarjeta={tarjetas.find((x) => x.inscripcion_id === i.id && x.activa) ?? null}
+                onChange={load}
               />
               <DocumentosFamilia inscripcion={i} requeridos={requeridos} documentos={documentos} onChange={load} />
             </li>

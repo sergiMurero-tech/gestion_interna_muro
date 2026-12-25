@@ -4,20 +4,20 @@ import { Encabezado, Fila, Filtros } from '../../components/admin/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import {
-  CATEGORIAS, CUOTAS_HABITUALES, ESTADOS_COBRO, METODOS, estadoCobro, euros, hoyIso, plazosHabituales, recibosCsv, referencia, suma, type EstadoCobro,
+  CATEGORIAS, CUOTAS_HABITUALES, RESERVA_HABITUAL, nombreTarjeta, ESTADOS_COBRO, METODOS, estadoCobro, euros, hoyIso, plazosHabituales, recibosCsv, referencia, suma, type EstadoCobro,
 } from '../../lib/cuotas'
 import { fechaEs, normaliza } from '../../lib/inscripciones'
 import { downloadBlob } from '../../lib/pdf'
-import type { Equipo, Inscripcion, Recibo, Temporada, TemporadaPagos } from '../../types/db'
+import { COLUMNAS_PAGO, COLUMNAS_TARJETA, type Equipo, type Inscripcion, type Pago, type PagoTarjeta, type Recibo, type Temporada, type TemporadaPagos } from '../../types/db'
 import Modal from '../../components/Modal'
 import Spinner from '../../components/Spinner'
 
 /** Supabase devuelve como mucho 1000 filas por consulta: se piden por tandas para que los totales sean exactos. */
-async function todas<T>(tabla: string, temporadaId: string): Promise<T[]> {
+async function todas<T>(tabla: string, temporadaId: string, columnas = '*', orden = 'id'): Promise<T[]> {
   const filas: T[] = []
   for (;;) {
-    const { data, error } = await supabase.from(tabla).select('*').eq('temporada_id', temporadaId)
-      .order('id').range(filas.length, filas.length + 999)
+    const { data, error } = await supabase.from(tabla).select(columnas).eq('temporada_id', temporadaId)
+      .order(orden).range(filas.length, filas.length + 999)
     if (error) throw new Error(error.message)
     filas.push(...(data as T[]))
     if (data.length < 1000) return filas
@@ -30,6 +30,8 @@ export default function AdminCuotasPage() {
   const [temporadaId, setTemporadaId] = useState('')
   const [solicitudes, setSolicitudes] = useState<Inscripcion[]>([])
   const [recibos, setRecibos] = useState<Recibo[]>([])
+  const [pagos, setPagos] = useState<Pago[]>([])
+  const [tarjetas, setTarjetas] = useState<PagoTarjeta[]>([])
   const [config, setConfig] = useState<TemporadaPagos | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -57,14 +59,18 @@ export default function AdminCuotasPage() {
   const load = useCallback(async () => {
     if (!temporadaId) return
     try {
-      const [s, r, c] = await Promise.all([
+      const [s, r, p, t, c] = await Promise.all([
         todas<Inscripcion>('inscripciones', temporadaId),
         todas<Recibo>('recibos', temporadaId),
+        todas<Pago>('pagos', temporadaId, COLUMNAS_PAGO),
+        todas<PagoTarjeta>('pago_tarjetas', temporadaId, COLUMNAS_TARJETA, 'inscripcion_id'),
         supabase.from('temporada_pagos').select('*').eq('temporada_id', temporadaId).maybeSingle(),
       ])
       if (c.error) throw new Error(c.error.message)
       setSolicitudes(s)
       setRecibos(r.sort((a, b) => a.vence.localeCompare(b.vence)))
+      setPagos(p)
+      setTarjetas(t)
       setConfig(c.data as TemporadaPagos | null)
     } catch (e) {
       setError(`No se han podido cargar las cuotas: ${e instanceof Error ? e.message : e}`)
@@ -82,11 +88,24 @@ export default function AdminCuotasPage() {
   const categorias = [...CATEGORIAS, ...equipos.map((e) => e.categoria.trim())]
     .filter((c, k, xs) => c && xs.findIndex((x) => normaliza(x) === normaliza(c)) === k)
   const temporada = temporadas.find((t) => t.id === temporadaId)
-  const conRecibo = new Set(recibos.filter((r) => r.estado !== 'anulado').map((r) => r.inscripcion_id))
+  const conRecibo = new Set(recibos.filter((r) => r.estado !== 'anulado' && r.tipo !== 'reserva').map((r) => r.inscripcion_id))
   const aceptadas = solicitudes.filter((i) => i.estado === 'aceptada')
   const sinRecibo = aceptadas.filter((i) => !conRecibo.has(i.id) && i.cuota_especial !== 0)
   const especiales = solicitudes.filter((i) => i.cuota_especial !== null && i.estado !== 'rechazada')
   const de = (e: EstadoCobro) => recibos.filter((r) => estadoCobro(r) === e)
+  const tarjetaDe = new Map(tarjetas.filter((t) => t.activa).map((t) => [t.inscripcion_id, t]))
+  const pagoDe = new Map(pagos.filter((p) => p.estado === 'pagado' || p.estado === 'cobrando' || p.estado === 'revisar').map((p) => [p.recibo_id, p]))
+  // Cobros con tarjeta que necesitan que alguien del club haga algo.
+  const porResolver = pagos.flatMap((p) => {
+    const i = porId.get(p.inscripcion_id)
+    const que =
+      p.estado === 'revisar' ? 'No sabemos si este cobro se hizo. Búscalo en Stripe. Si se cobró, márcalo como pagado; si no, pulsa «No se cobró».'
+      : p.estado === 'sobrante' ? 'Se ha cobrado de más: el recibo ya no estaba pendiente. Devuélvelo desde Stripe.'
+      : p.estado === 'pagado' && p.reclamado ? 'La familia ha reclamado este cargo a su banco. Respóndelo en Stripe.'
+      : p.estado === 'pagado' && p.recibo_id && i?.estado === 'rechazada' ? 'La solicitud está rechazada y este pago sigue cobrado. Si toca devolverlo, hazlo desde Stripe.'
+      : null
+    return que ? [{ p, i, que }] : []
+  })
   const visibles = recibos.filter((r) => {
     const i = porId.get(r.inscripcion_id)
     const texto = `${i?.nombre} ${i?.apellidos} ${i?.contactos.map((c) => c.nombre).join(' ')} ${referencia(r)}`
@@ -119,6 +138,11 @@ export default function AdminCuotasPage() {
   const cambiar = async (r: Recibo, nuevo: 'pendiente' | 'anulado', pregunta: string, detalle: string) => {
     if (await confirmar(pregunta, { detalle, boton: nuevo === 'anulado' ? 'Anular recibo' : 'Quitar el pago', peligro: nuevo === 'anulado' }))
       rpc('cambiar_recibo', { p_id: r.id, p_version: r.updated_at, p_estado: nuevo, p_metodo: null, p_fecha: null }, () => null)
+  }
+
+  const noSeCobro = async (recibo: string) => {
+    if (await confirmar('¿Seguro que no se cobró?', { detalle: 'Compruébalo antes en Stripe. El recibo podrá volver a cobrarse en la tarjeta.', boton: 'No se cobró' }))
+      rpc('descartar_cobro', { p_recibo: recibo }, () => null)
   }
 
   if (loading) return <Spinner label="Cargando cuotas…" />
@@ -164,6 +188,25 @@ export default function AdminCuotasPage() {
             ))}
           </dl>
 
+          {pagos.some((p) => p.prueba && p.estado === 'pagado') && (
+            <p className="alert-info mb-4">Stripe está en modo de prueba, o lo ha estado: hay pagos con tarjeta que no son dinero real. Llevan la palabra «prueba».</p>
+          )}
+          {porResolver.length > 0 && (
+            <section className="alert-error mb-4">
+              <h2 className="font-bold">Cobros con tarjeta por resolver: {porResolver.length}</h2>
+              <ul className="mt-2 space-y-2">
+                {porResolver.map(({ p, i, que }) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 basis-64"><strong>{i?.nombre} {i?.apellidos} · {euros(p.importe)}{p.prueba && ' (prueba)'}.</strong> {que}</span>
+                    {p.estado === 'revisar' && p.recibo_id && (
+                      <button className="btn-secondary" disabled={busy} onClick={() => noSeCobro(p.recibo_id!)}>No se cobró</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {!config ? (
             <p className="alert-info mb-4">Pulsa «Configurar» para indicar las cuotas, los plazos y cómo se paga.</p>
           ) : sinRecibo.length > 0 && (
@@ -197,14 +240,24 @@ export default function AdminCuotasPage() {
               {visibles.map((r) => {
                 const i = porId.get(r.inscripcion_id)
                 const e = ESTADOS_COBRO[estadoCobro(r)]
+                const pago = pagoDe.get(r.id)
+                const tarjeta = r.estado === 'pendiente' && r.tipo === 'cuota' && config?.tarjeta_activa ? tarjetaDe.get(r.inscripcion_id) : undefined
                 return (
                   <Fila
                     key={r.id}
                     titulo={<>{i?.nombre} {i?.apellidos} · {euros(r.importe)}</>}
-                    etiquetas={<span className={`badge ${e.clase}`}>{e.label}</span>}
+                    etiquetas={<>
+                      <span className={`badge ${e.clase}`}>{e.label}</span>
+                      {pago?.estado === 'cobrando' && <span className="etiqueta-oro">Cobrándose</span>}
+                      {r.estado === 'pendiente' && r.cobro_error && <span className={`badge ${ESTADOS_COBRO.vencido.clase}`}>Cobro fallido</span>}
+                      {pago?.prueba && <span className="etiqueta-gris">Prueba</span>}
+                    </>}
                     detalle={<>
                       {r.concepto} · {r.pagado_el ? `${METODOS[r.metodo ?? 'otro']}, ${fechaEs(r.pagado_el)}` : `hasta el ${fechaEs(r.vence)}`} · {referencia(r)}
                       {i?.equipo_id && ` · ${nombreEquipo(i.equipo_id)}`}
+                      {tarjeta && ` · Cobro automático en ${nombreTarjeta(tarjeta)}`}
+                      {r.estado === 'pendiente' && r.cobro_error && <span className="block text-red-700 dark:text-red-300">{r.cobro_error}.</span>}
+                      {pago && pago.devuelto > 0 && ` · Devueltos ${euros(pago.devuelto)}`}
                     </>}
                   >
                     {r.estado === 'pendiente' && (
@@ -213,7 +266,7 @@ export default function AdminCuotasPage() {
                         <button className="btn text-zinc-600 max-sm:first:-ml-4 hover:bg-zinc-500/10 dark:text-zinc-400" disabled={busy} onClick={() => cambiar(r, 'anulado', '¿Anular este recibo?', 'La familia dejará de verlo. No se puede deshacer.')}>Anular</button>
                       </>
                     )}
-                    {r.estado === 'pagado' && (
+                    {r.estado === 'pagado' && pago?.estado !== 'pagado' && (
                       <button className="btn text-zinc-600 max-sm:first:-ml-4 hover:bg-zinc-500/10 dark:text-zinc-400" disabled={busy} onClick={() => cambiar(r, 'pendiente', '¿Quitar el pago anotado?', 'El recibo volverá a estar pendiente.')}>Deshacer pago</button>
                     )}
                   </Fila>
@@ -314,7 +367,7 @@ function EspecialModal({ solicitudes, onClose, onChange }: { solicitudes: Inscri
     <Modal open title="Becas y cuotas reducidas" onClose={onClose} footer={<button className="btn-secondary" onClick={onClose}>Cerrar</button>}>
       <div className="space-y-4 text-sm">
         <p className="text-zinc-600 dark:text-zinc-300">
-          Solo lo ven los administradores y la propia familia. Si ya tenía recibos pendientes, se anulan y hay que generarlos de nuevo.
+          Solo lo ven los administradores y la propia familia. Si ya tenía recibos pendientes, se anulan y hay que generarlos de nuevo. El total del año incluye la reserva.
         </p>
         <label className="block">
           <span className="label">Jugador</span>
@@ -425,6 +478,8 @@ function ConfigModal({ temporada, categorias, temporadaId, config, hayRecibos, o
   const [plazos, setPlazos] = useState(
     (config?.plazos ?? plazosHabituales(temporada)).map((p) => ({ ...p, porcentaje: String(p.porcentaje) })),
   )
+  const [reserva, setReserva] = useState(String(config ? config.reserva : RESERVA_HABITUAL))
+  const [tarjeta, setTarjeta] = useState(config?.tarjeta_activa ?? false)
   const [descuento, setDescuento] = useState(String(config?.descuento_hermano ?? 0))
   const [instrucciones, setInstrucciones] = useState(config?.instrucciones ?? '')
   const { busy, error, setError, guardar } = useGuardar(onDone)
@@ -432,6 +487,8 @@ function ConfigModal({ temporada, categorias, temporadaId, config, hayRecibos, o
 
   function enviar() {
     if (cuotas.some((c) => !(Number(c.importe) > 0))) return setError('Escribe el importe de cada cuota.')
+    if (!(reserva !== '' && Number(reserva) >= 0)) return setError('Escribe la reserva. Si no hay, pon 0.')
+    if (cuotas.some((c) => Number(c.importe) <= Number(reserva))) return setError('Todas las cuotas tienen que ser mayores que la reserva.')
     if (new Set(cuotas.map((c) => c.categoria)).size < cuotas.length) return setError('Hay dos cuotas para la misma categoría.')
     if (plazos.some((p) => !p.nombre.trim() || !p.vence || !(Number(p.porcentaje) > 0))) return setError('Cada plazo necesita nombre, porcentaje y fecha límite.')
     if (Math.abs(total - 100) > 0.001) return setError(`Los porcentajes de los plazos suman ${total}. Tienen que sumar 100.`)
@@ -441,6 +498,8 @@ function ConfigModal({ temporada, categorias, temporadaId, config, hayRecibos, o
       cuotas: cuotas.map((c) => ({ categoria: c.categoria, importe: Number(c.importe) })),
       plazos: plazos.map((p) => ({ nombre: p.nombre.trim(), porcentaje: Number(p.porcentaje), vence: p.vence })),
       descuento_hermano: Number(descuento),
+      reserva: Number(reserva),
+      tarjeta_activa: tarjeta,
       instrucciones: instrucciones.trim(),
       updated_at: new Date().toISOString(),
     }))
@@ -478,8 +537,13 @@ function ConfigModal({ temporada, categorias, temporadaId, config, hayRecibos, o
           ))}
           <button className="btn-secondary" onClick={() => setCuotas([...cuotas, { categoria: categorias.find((x) => !cuotas.some((c) => c.categoria === x)) ?? '', importe: '' }])}>+ Categoría</button>
         </section>
+        <label className="block">
+          <span className="label">Reserva de plaza (€)</span>
+          <input type="number" min="0" step="0.01" className="input !w-28" value={reserva} onChange={(e) => setReserva(e.target.value)} />
+          <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">Se pide al enviar la solicitud y se descuenta de la cuota. Pon 0 si no hay. Guárdala antes de abrir las inscripciones: las solicitudes ya enviadas no cambian.</span>
+        </label>
         <section className="space-y-2">
-          <p className="label">Plazos <span className="font-normal">(suman {total} %)</span></p>
+          <p className="label">Plazos {Number(reserva) > 0 && 'de lo que quede tras la reserva '}<span className="font-normal">(suman {total} %)</span></p>
           {plazos.map((p, k) => (
             <div key={k} className="flex flex-wrap items-center gap-2 border-b border-zinc-200 pb-2 dark:border-zinc-800">
               <input aria-label={`Plazo ${k + 1}`} className="input flex-1 basis-32" maxLength={80} placeholder="Nombre" value={p.nombre} onChange={(e) => setPlazos(cambia(plazos, k, { nombre: e.target.value }))} />
@@ -490,6 +554,13 @@ function ConfigModal({ temporada, categorias, temporadaId, config, hayRecibos, o
           ))}
           <button className="btn-secondary" onClick={() => setPlazos([...plazos, { nombre: '', porcentaje: total < 100 ? String(100 - total) : '', vence: '' }])}>+ Plazo</button>
         </section>
+        <div>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={tarjeta} onChange={(e) => setTarjeta(e.target.checked)} />
+            <span><strong>Pago con tarjeta en la web.</strong> Las familias pagan con Stripe y pueden dejar la tarjeta para que los plazos se cobren solos en su fecha límite.</span>
+          </label>
+          <p className="mt-1 pl-8 text-xs text-zinc-600 dark:text-zinc-400">Márcalo solo cuando Stripe esté conectado. Si lo desmarcas, no se cobra nada más.</p>
+        </div>
         <label className="block">
           <span className="label">Descuento por hermano (%)</span>
           <input type="number" min="0" max="90" className="input !w-28" value={descuento} onChange={(e) => setDescuento(e.target.value)} />

@@ -10,5 +10,5 @@ run() { PGOPTIONS="-c client_min_messages=warning" psql -X -q -v ON_ERROR_STOP=1
 run tests/00_supabase_stub.sql
 for f in migrations/*.sql; do run "$f" >/dev/null; done
 for f in migrations/001[1-9]*.sql; do run "$f" >/dev/null; done   # deben poder repetirse
-psql -X -q -t -d "$db" -f tests/inscripciones.sql -f tests/documentos_avisos.sql -f tests/cuotas_renovaciones.sql -f tests/idiomas.sql 2>&1 | sed -n 's/.*NOTICE: *//p; /ERROR/p'
+psql -X -q -t -d "$db" -f tests/inscripciones.sql -f tests/documentos_avisos.sql -f tests/cuotas_renovaciones.sql -f tests/idiomas.sql -f tests/pagos_tarjeta.sql 2>&1 | sed -n 's/.*NOTICE: *//p; /ERROR/p'
 test "${PIPESTATUS[0]}" -eq 0
