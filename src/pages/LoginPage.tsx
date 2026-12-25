@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import Emblema from '../components/public/Emblema'
 import { useAuth } from '../context/AuthContext'
 
 export default function LoginPage() {
@@ -27,15 +26,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-full lg:grid-cols-2">
-      <div className="relative isolate hidden overflow-hidden bg-zinc-950 lg:block">
-        <Emblema className="absolute left-1/2 top-1/2 w-[58rem] max-w-none -translate-x-[42%] -translate-y-1/2" />
-      </div>
-      <div className="flex flex-col items-center justify-center px-5 py-10">
-      <div className="w-full max-w-sm">
-        <Link to="/" className="mb-8 inline-block"><img src="/club-crest.png" alt="Muro CF, ir a la web" className="h-24 w-24 object-contain" /></Link>
-        <h1 className="text-4xl font-black">Gestión del club</h1>
-        <p className="mb-7 mt-2 text-lg text-zinc-600 dark:text-zinc-300">
+    <div className="flex min-h-full flex-col items-center justify-center px-5 py-10">
+      <div className="w-full max-w-md sm:card sm:p-10">
+        <Link to="/" className="mx-auto mb-6 block w-fit"><img src="/club-crest.png" alt="Muro CF, ir a la web" className="h-28 w-28 object-contain" /></Link>
+        <h1 className="text-center text-3xl font-black sm:text-4xl">Gestión del club</h1>
+        <p className="mb-7 mt-2 text-center text-lg text-zinc-600 dark:text-zinc-300">
           {mode === 'dni' ? 'Accede con tu DNI.' : 'Acceso para administradores.'}
         </p>
 
@@ -100,7 +95,6 @@ export default function LoginPage() {
         >
           {mode === 'dni' ? 'Acceso administrador' : '← Volver al acceso por DNI'}
         </button>
-      </div>
       </div>
     </div>
   )

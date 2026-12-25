@@ -7,7 +7,6 @@ import { ESTADOS, fechaEs, renovables } from '../../lib/inscripciones'
 import { documentosQueFaltan } from '../../lib/documentos'
 import type { DocumentoRequerido, Inscripcion, InscripcionDocumento, Profile, Recibo, Temporada, TemporadaPagos } from '../../types/db'
 import Spinner from '../../components/Spinner'
-import Emblema from '../../components/public/Emblema'
 import CuotasFamilia from '../../components/public/CuotasFamilia'
 import DocumentosFamilia from '../../components/public/DocumentosFamilia'
 import InscripcionForm from '../../components/public/InscripcionForm'
@@ -126,9 +125,8 @@ function AccesoFamilias() {
         )}
       </form>
       </div>
-      <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-950 p-7 text-white sm:p-10 dark:bg-zinc-900">
-        <Emblema className="absolute -right-20 -top-24 -z-10 hidden w-80 sm:block lg:hidden xl:block" />
-        <h2 className="mb-8 text-3xl font-extrabold leading-tight sm:min-h-[11rem] sm:max-w-[14rem] lg:min-h-0 xl:min-h-[11rem]">{t('Inscripción en tres pasos')}</h2>
+      <section className="rounded-3xl bg-zinc-950 p-7 text-white sm:p-10 dark:bg-zinc-900">
+        <h2 className="mb-8 text-3xl font-extrabold leading-tight">{t('Inscripción en tres pasos')}</h2>
         <ol className="space-y-6">
           {PASOS.map(({ icono: Icono, titulo, texto }) => (
             <li key={titulo} className="flex gap-4">

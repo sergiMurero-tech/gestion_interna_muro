@@ -111,7 +111,6 @@ export default function Layout() {
     <div className={`min-h-full ${isAdmin ? 'lg:pl-64' : ''}`}>
       {isAdmin && (
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-zinc-950 text-white lg:flex dark:border-r dark:border-zinc-800">
-          <div className="senyera h-1.5" />
           <div className="px-5 py-5"><Marca /></div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4"><Menus /></div>
           <div className="px-3 pb-3">{verWeb}<Cuenta /></div>
@@ -119,7 +118,6 @@ export default function Layout() {
       )}
 
       <header className={`sticky top-0 z-30 bg-zinc-950 text-white ${isAdmin ? 'lg:hidden' : ''}`}>
-        <div className="senyera h-1" />
         <div className={`mx-auto flex items-center justify-between gap-2 px-4 py-2 ${isAdmin ? '' : 'max-w-5xl'}`}>
           <Marca />
           {isAdmin ? (

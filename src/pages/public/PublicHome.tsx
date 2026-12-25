@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useIdioma } from '../../lib/idioma'
 import type { Equipo, Noticia } from '../../types/db'
-import Emblema, { SinFoto } from '../../components/public/Emblema'
+import SinFoto from '../../components/public/SinFoto'
 
 export default function PublicHome() {
   const { t, tr, fechaLarga } = useIdioma()
@@ -23,14 +23,16 @@ export default function PublicHome() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-zinc-950 text-white">
-        <Emblema className="absolute -right-32 -top-28 -z-10 w-[25rem] sm:-right-24 sm:w-[34rem] lg:-top-24 lg:right-[max(-6rem,calc(50%-44rem))] lg:w-[46rem]" />
-        <div className="mx-auto flex min-h-[34rem] max-w-6xl flex-col justify-end px-4 pb-12 pt-72 sm:px-6 lg:min-h-[35rem] lg:justify-center lg:py-20">
-          <h1 className="max-w-[8ch] text-5xl font-black leading-[0.98] sm:text-7xl">Muro Club de Fútbol</h1>
-          <p className="mt-5 max-w-sm text-lg text-zinc-200">{t('Fútbol en Muro de Alcoy, desde los más pequeños hasta el primer equipo.')}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/inscripciones" className="btn-primary !px-6 !text-base">{t('Inscribir a un jugador')}</Link>
-            <Link to="/area-deportiva" className="btn border border-white/40 !px-6 !text-base hover:bg-white/10">{t('Ver los equipos')}</Link>
+      <section className="bg-zinc-950 text-white dark:border-b dark:border-zinc-800">
+        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row-reverse md:items-center md:justify-between md:py-20 lg:py-24">
+          <img src="/club-crest.png" alt="" className="-ml-4 h-40 w-40 shrink-0 object-contain md:ml-0 md:h-72 md:w-72 lg:h-[25rem] lg:w-[25rem]" />
+          <div>
+            <h1 className="max-w-[8ch] text-5xl font-black leading-[0.98] sm:text-7xl">Muro Club de Fútbol</h1>
+            <p className="mt-5 max-w-sm text-lg text-zinc-200">{t('Fútbol en Muro de Alcoy, desde los más pequeños hasta el primer equipo.')}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/inscripciones" className="btn-primary !px-6 !text-base">{t('Inscribir a un jugador')}</Link>
+              <Link to="/area-deportiva" className="btn border border-white/40 !px-6 !text-base hover:bg-white/10">{t('Ver los equipos')}</Link>
+            </div>
           </div>
         </div>
       </section>

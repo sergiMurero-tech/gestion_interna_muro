@@ -36,7 +36,6 @@ export default function PublicLayout() {
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
-        <div className="senyera h-1" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
             <img src="/club-crest.png" alt={t('Escudo Muro CF')} className="h-12 w-12 object-contain" />
@@ -117,7 +116,6 @@ function PublicFooter({ config }: { config: SiteConfig | null }) {
   const c = config?.contacto
   return (
     <footer className="bg-zinc-950 text-sm text-zinc-300 dark:border-t dark:border-zinc-800">
-      <div className="senyera h-1.5" />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <SponsorsMarquee />
         <div className="flex flex-wrap items-center justify-between gap-6">

@@ -57,9 +57,6 @@ html, body, #root { height: 100%; }
   .richtext blockquote { @apply my-6 pl-6 text-xl font-semibold text-zinc-900 dark:text-white; }
 
   /* Las barras del escudo: cinco de oro y cuatro rojas. */
-  .senyera {
-    background: repeating-linear-gradient(90deg, #F2A900 0 calc(100% / 9), #D81E26 calc(100% / 9) calc(200% / 9));
-  }
 }
 
 /* ---------- Desplegables ---------- */
