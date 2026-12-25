@@ -35,6 +35,9 @@ with c (orden, bloque, comprobacion, ok) as (
   (40, 'E. Renovaciones (0014)', 'Historial por temporada', to_regclass('public.jugador_temporadas') is not null
       and exists (select 1 from pg_trigger where tgname = 'jugadores_anotar_temporada' and tgenabled <> 'D')),
   (41, 'E. Renovaciones (0014)', 'Historial protegido', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.jugador_temporadas')), false)
-      and not coalesce(has_table_privilege('anon', to_regclass('public.jugador_temporadas'), 'select'), true))
+      and not coalesce(has_table_privilege('anon', to_regclass('public.jugador_temporadas'), 'select'), true)),
+  (50, 'F. Idiomas (0015)', 'Idioma de cada familia', to_regprocedure('public.guardar_idioma(text)') is not null and coalesce(has_function_privilege('service_role', to_regprocedure('public.idioma_aviso(uuid)'), 'execute'), false)),
+  (51, 'F. Idiomas (0015)', 'Textos legales traducidos', to_regprocedure('public.guardar_inscripcion_idioma(uuid,uuid,jsonb,boolean,boolean,text)') is not null
+      and exists (select 1 from pg_constraint where conname = 'temporadas_traducciones_listas'))
 )
 select bloque, comprobacion, case when ok then 'OK' else 'FALTA' end as resultado from c order by orden;

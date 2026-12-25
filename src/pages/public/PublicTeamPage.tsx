@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useIdioma } from '../../lib/idioma'
 import type { Equipo, Jugador, CuerpoTecnico } from '../../types/db'
 import Spinner from '../../components/Spinner'
 
 export default function PublicTeamPage() {
+  const { t, tr } = useIdioma()
   const { teamId } = useParams<{ teamId: string }>()
   const [equipo, setEquipo] = useState<Equipo | null>(null)
   const [jugadores, setJugadores] = useState<Jugador[]>([])
@@ -34,15 +36,15 @@ export default function PublicTeamPage() {
     })
   }, [teamId])
 
-  if (loading) return <Spinner label="Cargando equipo…" />
+  if (loading) return <Spinner label={t('Cargando equipo…')} />
 
   if (!equipo) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-8">
         <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">
-          <p className="mb-4">Equipo no encontrado.</p>
+          <p className="mb-4">{t('Equipo no encontrado.')}</p>
           <Link to="/area-deportiva" className="btn-secondary inline-block">
-            Volver al área deportiva
+            {t('Volver al área deportiva')}
           </Link>
         </div>
       </div>
@@ -52,7 +54,7 @@ export default function PublicTeamPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <Link to="/area-deportiva" className="mb-4 inline-block text-sm text-gold hover:underline">
-        ← Volver al área deportiva
+        ← {t('Volver al área deportiva')}
       </Link>
 
       <div className="card mb-10 overflow-hidden p-0">
@@ -66,7 +68,7 @@ export default function PublicTeamPage() {
         <div className="p-6">
           <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-white">{equipo.nombre}</h1>
           <p className="mt-1 text-gold">
-            {equipo.categoria}
+            {tr(equipo.categoria)}
             {equipo.temporada ? ` · ${equipo.temporada}` : ''}
           </p>
           {equipo.descripcion && (
@@ -76,7 +78,7 @@ export default function PublicTeamPage() {
       </div>
 
       <section className="mb-10">
-        <h2 className="mb-6 text-2xl font-bold text-zinc-900 dark:text-white">Jugadores</h2>
+        <h2 className="mb-6 text-2xl font-bold text-zinc-900 dark:text-white">{t('Jugadores')}</h2>
         {jugadores.length === 0 ? (
           <p className="text-zinc-500">—</p>
         ) : (
@@ -107,23 +109,23 @@ export default function PublicTeamPage() {
       </section>
 
       <section>
-        <h2 className="mb-6 text-2xl font-bold text-zinc-900 dark:text-white">Cuerpo técnico</h2>
+        <h2 className="mb-6 text-2xl font-bold text-zinc-900 dark:text-white">{t('Cuerpo técnico')}</h2>
         {tecnicos.length === 0 ? (
           <p className="text-zinc-500">—</p>
         ) : (
           <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-            {tecnicos.map((t) => (
-              <div key={t.id} className="card overflow-hidden p-0">
-                {t.foto_url ? (
-                  <img src={t.foto_url} alt={t.nombre} className="h-40 w-full object-cover" />
+            {tecnicos.map((c) => (
+              <div key={c.id} className="card overflow-hidden p-0">
+                {c.foto_url ? (
+                  <img src={c.foto_url} alt={c.nombre} className="h-40 w-full object-cover" />
                 ) : (
                   <div className="flex h-40 w-full items-center justify-center bg-zinc-100 dark:bg-zinc-800">
                     <img src="/club-crest.png" alt="" className="h-16 w-16 opacity-30" />
                   </div>
                 )}
                 <div className="p-3">
-                  <p className="font-semibold text-zinc-900 dark:text-white">{t.nombre}</p>
-                  <p className="text-sm text-gold">{t.cargo}</p>
+                  <p className="font-semibold text-zinc-900 dark:text-white">{c.nombre}</p>
+                  <p className="text-sm text-gold">{c.cargo}</p>
                 </div>
               </div>
             ))}

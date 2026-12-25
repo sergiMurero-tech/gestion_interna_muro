@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { IDIOMAS } from '../../lib/idioma'
 import {
   BORRADOR_IMAGEN, BORRADOR_PRIVACIDAD, ESTADOS, categoriaOrientativa, fechaEs, inscripcionesCsv,
   jugadorQueRenueva, jugadoresParecidos, normaliza, sinRenovar, solicitudesRepetidas,
@@ -418,6 +419,7 @@ function TemporadaModal({ temporada, onClose, onDone }: {
     abierta: temporada?.abierta ?? false,
     texto_privacidad: temporada?.texto_privacidad ?? BORRADOR_PRIVACIDAD,
     texto_imagen: temporada?.texto_imagen ?? BORRADOR_IMAGEN,
+    traducciones: temporada?.traducciones ?? {},
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -433,7 +435,8 @@ function TemporadaModal({ temporada, onClose, onDone }: {
     if (err) {
       const m = err.message
       return setError(
-        /temporadas_textos_listos/.test(m) ? 'Para abrirla, completa los textos legales y sustituye todos los [huecos].'
+        /temporadas_traducciones_listas/.test(m) ? 'Para abrirla, sustituye también los [huecos] de las traducciones.'
+          : /temporadas_textos_listos/.test(m) ? 'Para abrirla, completa los textos legales y sustituye todos los [huecos].'
           : /temporadas_una_abierta/.test(m) ? 'Ya hay otra temporada abierta. Ciérrala primero.'
             : /nombre_check/.test(m) ? 'Escribe la temporada así: 2026/2027.'
               : /nombre_key/.test(m) ? 'Esa temporada ya existe.' : m,
@@ -479,6 +482,27 @@ function TemporadaModal({ temporada, onClose, onDone }: {
           <span className="label">Autorización de imagen</span>
           <textarea className="input" rows={5} value={f.texto_imagen} onChange={(e) => setF({ ...f, texto_imagen: e.target.value })} />
         </label>
+        <details className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+          <summary className="cursor-pointer font-medium">Traducciones de los textos legales (opcional)</summary>
+          <p className="mt-2">Si dejas una vacía, la familia ve ese texto en castellano. Haz que las valide también el asesor.</p>
+          {(['va', 'fr', 'en'] as const).map((k) => (
+            <fieldset key={k} className="mt-4 space-y-3">
+              <legend className="font-semibold">{IDIOMAS[k]}</legend>
+              {([['privacidad', 'Protección de datos'], ['imagen', 'Autorización de imagen']] as const).map(([campo, nombre]) => (
+                <label key={campo} className="block">
+                  <span className="label">{nombre}</span>
+                  <textarea
+                    className="input"
+                    rows={4}
+                    aria-label={`${nombre} (${IDIOMAS[k]})`}
+                    value={f.traducciones[k]?.[campo] ?? ''}
+                    onChange={(e) => setF({ ...f, traducciones: { ...f.traducciones, [k]: { ...f.traducciones[k], [campo]: e.target.value } } })}
+                  />
+                </label>
+              ))}
+            </fieldset>
+          ))}
+        </details>
         <label className="flex items-center gap-2 font-medium">
           <input type="checkbox" checked={f.abierta} onChange={(e) => setF({ ...f, abierta: e.target.checked })} />
           Inscripciones abiertas

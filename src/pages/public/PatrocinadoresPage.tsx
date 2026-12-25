@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useIdioma } from '../../lib/idioma'
 import type { Patrocinador } from '../../types/db'
 import Spinner from '../../components/Spinner'
 
 export default function PatrocinadoresPage() {
+  const { t } = useIdioma()
   const [patrocinadores, setPatrocinadores] = useState<Patrocinador[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -19,13 +21,13 @@ export default function PatrocinadoresPage() {
       })
   }, [])
 
-  if (loading) return <Spinner label="Cargando patrocinadores…" />
+  if (loading) return <Spinner label={t('Cargando patrocinadores…')} />
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">Patrocinadores</h1>
+      <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">{t('Patrocinadores')}</h1>
       {patrocinadores.length === 0 ? (
-        <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">No hay patrocinadores.</div>
+        <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">{t('No hay patrocinadores.')}</div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {patrocinadores.map((p) => {

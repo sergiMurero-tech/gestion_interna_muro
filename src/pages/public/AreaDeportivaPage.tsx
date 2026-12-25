@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useIdioma } from '../../lib/idioma'
 import type { Equipo } from '../../types/db'
 import Spinner from '../../components/Spinner'
 
 export default function AreaDeportivaPage() {
+  const { t, tr } = useIdioma()
   const [equipos, setEquipos] = useState<Equipo[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -20,15 +22,15 @@ export default function AreaDeportivaPage() {
       })
   }, [])
 
-  if (loading) return <Spinner label="Cargando equipos…" />
+  if (loading) return <Spinner label={t('Cargando equipos…')} />
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">
-        Área <span className="text-gold">Deportiva</span>
+        {t('Área')} <span className="text-gold">{t('Deportiva')}</span>
       </h1>
       {equipos.length === 0 ? (
-        <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">No hay equipos disponibles.</div>
+        <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">{t('No hay equipos disponibles.')}</div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {equipos.map((e) => (
@@ -46,7 +48,7 @@ export default function AreaDeportivaPage() {
               )}
               <div className="p-4">
                 <h2 className="font-bold text-zinc-900 dark:text-white">{e.nombre}</h2>
-                <p className="text-sm text-gold">{e.categoria}</p>
+                <p className="text-sm text-gold">{tr(e.categoria)}</p>
                 <p className="text-xs text-zinc-500">{e.temporada}</p>
               </div>
             </Link>

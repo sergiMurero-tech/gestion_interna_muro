@@ -4,10 +4,12 @@ interface Props {
   titulo: string
   archivo: Blob
   onClose: () => void
+  /** Traductor para la web pública; la gestión va en castellano. */
+  tr?: (texto: string) => string
 }
 
 /** Muestra una foto o un PDF en una ventana sobre la página, sin salir de ella. */
-export default function VisorDocumento({ titulo, archivo, onClose }: Props) {
+export default function VisorDocumento({ titulo, archivo, onClose, tr = (s) => s }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [url, setUrl] = useState('')
   const esPdf = archivo.type.startsWith('application/pdf')
@@ -34,14 +36,14 @@ export default function VisorDocumento({ titulo, archivo, onClose }: Props) {
     >
       <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
         <h2 className="min-w-0 truncate font-semibold">{titulo}</h2>
-        <button type="button" className="btn-secondary !px-3 !py-1.5" onClick={() => ref.current?.close()}>Cerrar</button>
+        <button type="button" className="btn-secondary !px-3 !py-1.5" onClick={() => ref.current?.close()}>{tr('Cerrar')}</button>
       </div>
       {url && (esPdf
         ? <iframe title={titulo} src={url} className="h-[70dvh] w-full bg-white" />
         : <img alt={titulo} src={url} className="mx-auto max-h-[75dvh] max-w-full object-contain" />)}
       {url && esPdf && (
         <p className="px-4 py-3 text-sm">
-          ¿No se ve el PDF? <a className="underline" href={url} download={`${titulo}.pdf`}>Descárgalo aquí</a>.
+          {tr('¿No se ve el PDF?')} <a className="underline" href={url} download={`${titulo}.pdf`}>{tr('Descárgalo aquí')}</a>.
         </p>
       )}
     </dialog>

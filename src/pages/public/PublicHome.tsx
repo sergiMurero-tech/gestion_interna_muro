@@ -1,21 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useIdioma } from '../../lib/idioma'
 import type { Noticia } from '../../types/db'
 import Spinner from '../../components/Spinner'
-
-function formatFecha(x: string) {
-  return new Date(x).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
-}
 
 const ACCESOS = [
   { label: 'Área Deportiva', to: '/area-deportiva' },
   { label: 'Noticias', to: '/noticias' },
   { label: 'Inscripciones', to: '/inscripciones' },
   { label: 'Contacto', to: '/club/contacto' },
-]
+] as const
 
 export default function PublicHome() {
+  const { t, fechaLarga } = useIdioma()
   const [noticias, setNoticias] = useState<Noticia[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -32,7 +30,7 @@ export default function PublicHome() {
       })
   }, [])
 
-  if (loading) return <Spinner label="Cargando…" />
+  if (loading) return <Spinner label={t('Cargando…')} />
 
   const hero = noticias.find((n) => n.destacada) ?? noticias[0]
   const resto = noticias.filter((n) => n.id !== hero?.id)
@@ -57,7 +55,7 @@ export default function PublicHome() {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 p-6 text-white drop-shadow-md">
-            <span className="mb-2 block text-xs text-zinc-200">{formatFecha(hero.fecha_publicacion)}</span>
+            <span className="mb-2 block text-xs text-zinc-200">{fechaLarga(hero.fecha_publicacion)}</span>
             <h2 className="text-3xl font-extrabold text-white">{hero.titulo}</h2>
             {hero.resumen && <p className="mt-2 max-w-2xl text-zinc-100 line-clamp-2">{hero.resumen}</p>}
           </div>
@@ -66,7 +64,7 @@ export default function PublicHome() {
 
       <section className="mb-12">
         <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">
-          Accesos <span className="text-gold">rápidos</span>
+          {t('Accesos')} <span className="text-gold">{t('rápidos')}</span>
         </h1>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {ACCESOS.map((a) => (
@@ -75,7 +73,7 @@ export default function PublicHome() {
               to={a.to}
               className="card flex items-center justify-center border-gold/40 p-6 text-center text-lg font-bold text-gold transition hover:border-gold hover:shadow-md"
             >
-              {a.label}
+              {t(a.label)}
             </Link>
           ))}
         </div>
@@ -83,10 +81,10 @@ export default function PublicHome() {
 
       <section>
         <h2 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">
-          Últimas <span className="text-gold">noticias</span>
+          {t('Últimas')} <span className="text-gold">{t('noticias')}</span>
         </h2>
         {resto.length === 0 ? (
-          <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">No hay más noticias por ahora.</div>
+          <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">{t('No hay más noticias por ahora.')}</div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {resto.map((n) => (
@@ -103,7 +101,7 @@ export default function PublicHome() {
                   </div>
                 )}
                 <div className="p-4">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">{formatFecha(n.fecha_publicacion)}</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400">{fechaLarga(n.fecha_publicacion)}</span>
                   <h3 className="mt-1 font-bold text-zinc-900 dark:text-white">{n.titulo}</h3>
                   {n.resumen && <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2">{n.resumen}</p>}
                 </div>

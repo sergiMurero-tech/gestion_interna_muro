@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { buildMenuTree, getConfig, getMenuItems, isExternal, menuHref, type MenuNode } from '../../lib/cms'
+import { HTML_LANG, useIdioma } from '../../lib/idioma'
 import type { SiteConfig } from '../../types/db'
 import ThemeToggle from '../ThemeToggle'
+import SelectorIdioma from './SelectorIdioma'
 import SocialLinks from './SocialLinks'
 import SponsorsMarquee from './SponsorsMarquee'
 
 export default function PublicLayout() {
+  const { lang, t, tr } = useIdioma()
   const [nodes, setNodes] = useState<MenuNode[]>([])
   const [config, setConfig] = useState<SiteConfig | null>(null)
   const [openMobile, setOpenMobile] = useState(false)
@@ -17,6 +20,14 @@ export default function PublicLayout() {
     getConfig().then(setConfig)
   }, [])
 
+  // La gestión interna no está traducida: al salir de la web pública vuelve a castellano.
+  useEffect(() => {
+    document.documentElement.lang = HTML_LANG[lang]
+    return () => {
+      document.documentElement.lang = 'es'
+    }
+  }, [lang])
+
   useEffect(() => {
     setOpenMobile(false)
   }, [location.pathname])
@@ -26,7 +37,7 @@ export default function PublicLayout() {
       <header className="sticky top-0 z-40 border-b-4 border-gold bg-black text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Link to="/" className="flex items-center gap-2.5">
-            <img src="/club-crest.png" alt="Escudo Muro CF" className="h-10 w-10 object-contain" />
+            <img src="/club-crest.png" alt={t('Escudo Muro CF')} className="h-10 w-10 object-contain" />
             <span className="text-lg font-extrabold uppercase tracking-wide">Muro CF</span>
           </Link>
 
@@ -38,14 +49,15 @@ export default function PublicLayout() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <SelectorIdioma />
+            <ThemeToggle tr={tr} />
             <Link to="/acceso" className="btn-primary hidden sm:inline-flex">
-              Acceso
+              {t('Acceso')}
             </Link>
             <button
               className="rounded-md bg-white/10 p-2 lg:hidden"
               onClick={() => setOpenMobile((v) => !v)}
-              aria-label="Menú"
+              aria-label={t('Menú')}
             >
               <span className="block h-0.5 w-6 bg-white" />
               <span className="mt-1.5 block h-0.5 w-6 bg-white" />
@@ -61,7 +73,7 @@ export default function PublicLayout() {
               <MobileMenuItem key={n.item.id} node={n} />
             ))}
             <Link to="/acceso" className="btn-primary mt-3 w-full">
-              Acceso
+              {t('Acceso')}
             </Link>
           </nav>
         )}
@@ -78,17 +90,18 @@ export default function PublicLayout() {
 
 function DesktopMenuItem({ node }: { node: MenuNode }) {
   const navigate = useNavigate()
+  const { tr } = useIdioma()
   const { item, children } = node
   const href = menuHref(item)
 
   if (children.length === 0) {
     return isExternal(item) ? (
       <a href={href} target="_blank" rel="noreferrer" className="rounded-md px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-white/10">
-        {item.label}
+        {tr(item.label)}
       </a>
     ) : (
       <Link to={href} className="rounded-md px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-white/10">
-        {item.label}
+        {tr(item.label)}
       </Link>
     )
   }
@@ -99,17 +112,17 @@ function DesktopMenuItem({ node }: { node: MenuNode }) {
         onClick={() => navigate(href)}
         className="rounded-md px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-white/10"
       >
-        {item.label} <span className="text-xs text-gold">▾</span>
+        {tr(item.label)} <span className="text-xs text-gold">▾</span>
       </button>
       <div className="invisible absolute left-0 top-full z-50 min-w-48 rounded-lg border border-zinc-800 bg-zinc-900 py-1 opacity-0 shadow-xl transition group-hover:visible group-hover:opacity-100">
         {children.map((c) =>
           c.tipo === 'externa' ? (
             <a key={c.id} href={menuHref(c)} target="_blank" rel="noreferrer" className="block px-4 py-2 text-sm text-zinc-200 hover:bg-white/10">
-              {c.label}
+              {tr(c.label)}
             </a>
           ) : (
             <Link key={c.id} to={menuHref(c)} className="block px-4 py-2 text-sm text-zinc-200 hover:bg-white/10">
-              {c.label}
+              {tr(c.label)}
             </Link>
           ),
         )}
@@ -119,16 +132,17 @@ function DesktopMenuItem({ node }: { node: MenuNode }) {
 }
 
 function MobileMenuItem({ node }: { node: MenuNode }) {
+  const { tr } = useIdioma()
   const { item, children } = node
   return (
     <div className="py-1">
       {isExternal(item) ? (
         <a href={menuHref(item)} target="_blank" rel="noreferrer" className="block py-1.5 font-semibold text-white">
-          {item.label}
+          {tr(item.label)}
         </a>
       ) : (
         <Link to={menuHref(item)} className="block py-1.5 font-semibold text-white">
-          {item.label}
+          {tr(item.label)}
         </Link>
       )}
       {children.length > 0 && (
@@ -136,11 +150,11 @@ function MobileMenuItem({ node }: { node: MenuNode }) {
           {children.map((c) =>
             c.tipo === 'externa' ? (
               <a key={c.id} href={menuHref(c)} target="_blank" rel="noreferrer" className="block py-1 text-sm text-zinc-300">
-                {c.label}
+                {tr(c.label)}
               </a>
             ) : (
               <Link key={c.id} to={menuHref(c)} className="block py-1 text-sm text-zinc-300">
-                {c.label}
+                {tr(c.label)}
               </Link>
             ),
           )}
@@ -151,6 +165,7 @@ function MobileMenuItem({ node }: { node: MenuNode }) {
 }
 
 function PublicFooter({ config }: { config: SiteConfig | null }) {
+  const { t } = useIdioma()
   const c = config?.contacto
   const redes = c?.redes ?? {}
   return (
@@ -161,7 +176,7 @@ function PublicFooter({ config }: { config: SiteConfig | null }) {
           <div>
             <div className="font-bold text-white">Muro Club de Fútbol</div>
             {c?.direccion && <div>{c.direccion}</div>}
-            {c?.telefono && <div>Tel. {c.telefono}</div>}
+            {c?.telefono && <div>{t('Tel.')} {c.telefono}</div>}
             {c?.email && <div>{c.email}</div>}
           </div>
         </div>
@@ -171,7 +186,7 @@ function PublicFooter({ config }: { config: SiteConfig | null }) {
         <SocialLinks redes={redes} />
       </div>
       <div className="mx-auto mt-6 max-w-6xl text-xs text-zinc-600">
-        © {new Date().getFullYear()} Muro Club de Fútbol · <Link to="/acceso" className="hover:text-gold">Acceso área privada</Link>
+        © {new Date().getFullYear()} Muro Club de Fútbol · <Link to="/acceso" className="hover:text-gold">{t('Acceso área privada')}</Link>
       </div>
     </footer>
   )

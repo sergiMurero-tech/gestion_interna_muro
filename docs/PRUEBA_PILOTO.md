@@ -21,14 +21,16 @@ Para la prueba basta una cuenta de Gmail del club: activa la verificación en do
 - [ ] *Authentication → Rate Limits*: revisa el máximo de correos por hora. Tiene que superar el número de familias que puedan entrar a la vez.
 - [ ] *Authentication → URL Configuration → Redirect URLs*: añade `https://gestion-interna-muro.vercel.app/inscripciones/familias`.
 - [ ] *Authentication → Sign In / Providers → Email*: **Confirm email** sigue desactivado, como hasta ahora.
-- [ ] *Authentication → Email Templates → Magic Link*. Asunto: `Tu acceso a las inscripciones del Muro CF`. Contenido:
+- [ ] *Authentication → Email Templates → Magic Link*. Asunto: `Muro CF · Acceso / Accés / Accès / Access`. Supabase solo admite una plantilla, así que lleva los cuatro idiomas. Contenido:
 
 ```html
-<h2>Inscripciones Muro CF</h2>
-<p>Pulsa para entrar:</p>
-<p><a href="{{ .ConfirmationURL }}">Entrar en el portal</a></p>
-<p>O escribe este código en la página: <strong>{{ .Token }}</strong></p>
-<p>Si no lo has pedido tú, ignora este correo.</p>
+<h2>Muro CF</h2>
+<p><strong>{{ .Token }}</strong></p>
+<p><a href="{{ .ConfirmationURL }}">Entrar · Entrar · Entrer · Log in</a></p>
+<p><strong>ES:</strong> Pulsa el enlace o escribe el código en la página de inscripciones. Si no lo has pedido tú, ignora este correo.</p>
+<p><strong>VA:</strong> Polsa l’enllaç o escriu el codi en la pàgina d’inscripcions. Si no ho has demanat tu, ignora este correu.</p>
+<p><strong>FR :</strong> Cliquez sur le lien ou saisissez le code sur la page d’inscription. Si vous n’avez rien demandé, ignorez cet e-mail.</p>
+<p><strong>EN:</strong> Click the link or type the code on the registration page. If you did not request this, ignore this email.</p>
 ```
 
 ## 3. Avisos automáticos

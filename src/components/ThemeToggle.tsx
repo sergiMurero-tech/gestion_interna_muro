@@ -16,7 +16,7 @@ function apply(theme: Theme) {
 }
 
 /** Botón claro/oscuro. Pensado para ir sobre la barra negra de marca. */
-export default function ThemeToggle() {
+export default function ThemeToggle({ tr = (s) => s }: { tr?: (texto: string) => string }) {
   const [theme, setTheme] = useState<Theme>(current)
 
   useEffect(() => {
@@ -32,8 +32,8 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-      aria-label="Cambiar tema"
+      title={tr(theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro')}
+      aria-label={tr('Cambiar tema')}
       className="rounded-md bg-white/10 p-2 text-base leading-none hover:bg-white/20"
     >
       {theme === 'dark' ? '☀️' : '🌙'}

@@ -5,6 +5,8 @@ export interface Profile {
   nombre: string
   email: string
   dni: string | null
+  /** Idioma de los correos de una familia; null = no lo ha elegido. */
+  idioma?: string | null
   rol: Rol
   activo: boolean
   created_at: string
@@ -133,12 +135,15 @@ export interface SiteConfig {
   estadio: EstadioInfo
 }
 
+export type TraduccionesLegales = Partial<Record<'va' | 'fr' | 'en', { privacidad?: string; imagen?: string }>>
+
 export interface Temporada {
   id: string
   nombre: string
   abierta: boolean
   texto_privacidad: string
   texto_imagen: string
+  traducciones: TraduccionesLegales
   created_at: string
 }
 

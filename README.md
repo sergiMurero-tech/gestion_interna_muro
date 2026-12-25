@@ -83,6 +83,15 @@ La base de datos anota los avisos (solicitud recibida, decisión del club, docum
 
 Si un correo falla se reintenta hasta 5 veces. Los que llevan más de 3 días sin salir se descartan, y *Gestión → Inscripciones* avisa cuando hay correos atascados. Los correos solo llevan el nombre de pila, la temporada y la lista de documentos que faltan.
 
+### Idiomas
+
+La web pública, el portal de familias y los avisos por correo están en castellano, valenciano, francés e inglés. La gestión interna va solo en castellano. Requiere `0015_idiomas.sql` y volver a desplegar la función `enviar-avisos`.
+
+- Al entrar se usa el idioma del navegador; el selector de la cabecera lo cambia y lo recuerda. Los avisos salen en el idioma que la familia usa en el portal.
+- Los textos están en `src/lib/textos.ts` y los de los correos en `supabase/functions/enviar-avisos/index.ts`.
+- Los textos legales se traducen en *Editar temporada*. Si falta una traducción, se muestra el original. Con la solicitud se guarda el texto castellano y, si la había, la traducción que vio la familia.
+- Lo que escribe el club (noticias, páginas, mensajes, instrucciones de pago) se muestra tal como se escribió.
+
 ### Documentos
 
 Se guardan en el bucket privado `inscripciones` y solo los ven la familia y los administradores. Se abren dentro de la propia página, sin crear enlaces que se puedan compartir. Las fotos se reducen y pierden la ubicación GPS antes de subirse. Cuando ya no haga falta la copia de un documento validado, usa *Borrar archivo*: queda anotado que se validó.

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { cambiarIdioma, idiomaElegido, useIdioma, type Idioma } from '../../lib/idioma'
 import { useAuth } from '../../context/AuthContext'
 import { ESTADOS, fechaEs, renovables } from '../../lib/inscripciones'
 import { documentosQueFaltan } from '../../lib/documentos'
-import type { DocumentoRequerido, Inscripcion, InscripcionDocumento, Recibo, Temporada, TemporadaPagos } from '../../types/db'
+import type { DocumentoRequerido, Inscripcion, InscripcionDocumento, Profile, Recibo, Temporada, TemporadaPagos } from '../../types/db'
 import Spinner from '../../components/Spinner'
 import CuotasFamilia from '../../components/public/CuotasFamilia'
 import DocumentosFamilia from '../../components/public/DocumentosFamilia'
@@ -11,28 +12,47 @@ import InscripcionForm from '../../components/public/InscripcionForm'
 
 export default function FamiliasPage() {
   const { session, profile, loading } = useAuth()
+  const { t } = useIdioma()
 
   let contenido
-  if (loading || (session && !profile)) contenido = <Spinner label="Cargando…" />
+  if (loading || (session && !profile)) contenido = <Spinner label={t('Cargando…')} />
   else if (!session) contenido = <AccesoFamilias />
   else if (profile?.rol !== 'familia') contenido = <CuentaDelClub />
-  else contenido = <MisSolicitudes email={session.user.email ?? ''} />
+  else contenido = <MisSolicitudes email={session.user.email ?? ''} perfil={profile} />
 
   return <div className="mx-auto max-w-3xl px-4 py-8">{contenido}</div>
 }
 
+/** Los correos salen en el idioma que la familia usa en el portal. */
+function useIdiomaDeCorreos(perfil: Profile) {
+  const { lang } = useIdioma()
+  const enServidor = useRef(perfil.idioma ?? null)
+
+  useEffect(() => {
+    if (enServidor.current === lang) return
+    // En un dispositivo nuevo manda lo que eligió antes, no el idioma del navegador.
+    if (enServidor.current && !idiomaElegido()) return cambiarIdioma(enServidor.current as Idioma)
+    enServidor.current = lang
+    supabase.rpc('guardar_idioma', { p_idioma: lang }).then(({ error }) => {
+      if (error) console.error('No se ha podido guardar el idioma', error.message)
+    })
+  }, [lang])
+}
+
 function CuentaDelClub() {
+  const { t } = useIdioma()
   const { signOut } = useAuth()
   return (
     <div className="card p-6 text-center">
-      <p className="mb-4">Has entrado con una cuenta del club. Para inscribir a un jugador, sal y entra con tu correo personal.</p>
-      <button className="btn-primary" onClick={() => signOut()}>Salir</button>
+      <p className="mb-4">{t('Has entrado con una cuenta del club. Para inscribir a un jugador, sal y entra con tu correo personal.')}</p>
+      <button className="btn-primary" onClick={() => signOut()}>{t('Salir')}</button>
     </div>
   )
 }
 
 function AccesoFamilias() {
   const { sendEmailCode, verifyEmailCode } = useAuth()
+  const { t, tr } = useIdioma()
   const [email, setEmail] = useState('')
   const [codigo, setCodigo] = useState('')
   const [enviado, setEnviado] = useState(false)
@@ -60,39 +80,39 @@ function AccesoFamilias() {
 
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="mb-2 text-3xl font-extrabold">Inscripciones</h1>
+      <h1 className="mb-2 text-3xl font-extrabold">{t('Inscripciones')}</h1>
       <p className="mb-5 text-zinc-600 dark:text-zinc-300">
         {temporada
-          ? `Abiertas para la temporada ${temporada.nombre}. Entra con tu correo para enviar o consultar solicitudes.`
+          ? t('Abiertas para la temporada {temporada}. Entra con tu correo para enviar o consultar solicitudes.', { temporada: temporada.nombre })
           : temporada === null
-            ? 'Ahora mismo no hay inscripciones abiertas. Si ya enviaste una solicitud, entra para consultarla.'
-            : 'Entra con tu correo para enviar o consultar solicitudes.'}
+            ? t('Ahora mismo no hay inscripciones abiertas. Si ya enviaste una solicitud, entra para consultarla.')
+            : t('Entra con tu correo para enviar o consultar solicitudes.')}
       </p>
       <form onSubmit={submit} className="card space-y-4 p-6">
         {!enviado ? (
           <label className="block">
-            <span className="label">Correo del padre, madre, tutor o jugador adulto</span>
+            <span className="label">{t('Correo del padre, madre, tutor o jugador adulto')}</span>
             <input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
         ) : (
           <>
             <p className="alert-ok">
-              Te hemos enviado un correo a {email.trim()}. Pulsa su enlace o escribe aquí el código. Si no llega, mira en spam.
+              {t('Te hemos enviado un correo a {email}. Pulsa su enlace o escribe aquí el código. Si no llega, mira en spam.', { email: email.trim() })}
             </p>
             <label className="block">
-              <span className="label">Código</span>
+              <span className="label">{t('Código')}</span>
               <input className="input" inputMode="numeric" autoComplete="one-time-code" required value={codigo} onChange={(e) => setCodigo(e.target.value)} />
             </label>
           </>
         )}
-        {error && <p role="alert" className="alert-error">{error}</p>}
+        {error && <p role="alert" className="alert-error">{tr(error)}</p>}
         <button className="btn-primary w-full" disabled={busy}>
-          {busy ? 'Un momento…' : enviado ? 'Entrar' : 'Enviarme el acceso'}
+          {t(busy ? 'Un momento…' : enviado ? 'Entrar' : 'Enviarme el acceso')}
         </button>
         {enviado && (
           <button type="button" className="w-full text-sm text-zinc-600 hover:underline dark:text-zinc-300"
             onClick={() => { setEnviado(false); setCodigo(''); setError(null) }}>
-            Cambiar el correo o pedir otro código
+            {t('Cambiar el correo o pedir otro código')}
           </button>
         )}
       </form>
@@ -100,7 +120,9 @@ function AccesoFamilias() {
   )
 }
 
-function MisSolicitudes({ email }: { email: string }) {
+function MisSolicitudes({ email, perfil }: { email: string; perfil: Profile }) {
+  const { t, tr } = useIdioma()
+  useIdiomaDeCorreos(perfil)
   const { signOut } = useAuth()
   const [temporadas, setTemporadas] = useState<Temporada[]>([])
   const [lista, setLista] = useState<Inscripcion[]>([])
@@ -116,7 +138,7 @@ function MisSolicitudes({ email }: { email: string }) {
   const [editando, setEditando] = useState<Inscripcion | null | undefined>(undefined)
 
   const load = useCallback(async () => {
-    const [t, i, r, d, c, p] = await Promise.all([
+    const [te, i, r, d, c, p] = await Promise.all([
       supabase.from('temporadas').select('*'),
       supabase.from('inscripciones').select('*').order('created_at', { ascending: false }),
       supabase.from('documentos_requeridos').select('*').order('orden'),
@@ -124,8 +146,8 @@ function MisSolicitudes({ email }: { email: string }) {
       supabase.from('recibos').select('*').order('vence'),
       supabase.from('temporada_pagos').select('*'),
     ])
-    setError(t.error || i.error || r.error || d.error || c.error || p.error ? 'No se han podido cargar todos los datos. Recarga la página.' : null)
-    setTemporadas((t.data ?? []) as Temporada[])
+    setError(te.error || i.error || r.error || d.error || c.error || p.error ? 'No se han podido cargar todos los datos. Recarga la página.' : null)
+    setTemporadas((te.data ?? []) as Temporada[])
     setLista((i.data ?? []) as Inscripcion[])
     setRequeridos((r.data ?? []) as DocumentoRequerido[])
     setDocumentos((d.data ?? []) as InscripcionDocumento[])
@@ -138,11 +160,11 @@ function MisSolicitudes({ email }: { email: string }) {
     load()
   }, [load])
 
-  if (loading) return <Spinner label="Cargando solicitudes…" />
+  if (loading) return <Spinner label={t('Cargando solicitudes…')} />
 
-  const abierta = temporadas.find((t) => t.abierta)
+  const abierta = temporadas.find((x) => x.abierta)
   const porRenovar = abierta ? renovables(lista, abierta.id) : []
-  const temporadaForm = editando ? temporadas.find((t) => t.id === editando.temporada_id) : abierta
+  const temporadaForm = editando ? temporadas.find((x) => x.id === editando.temporada_id) : abierta
 
   if (editando !== undefined && temporadaForm) {
     return (
@@ -167,38 +189,38 @@ function MisSolicitudes({ email }: { email: string }) {
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Mis solicitudes</h1>
+          <h1 className="text-2xl font-bold">{t('Mis solicitudes')}</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-300">
-            {email} · <button className="underline" onClick={() => signOut()}>Salir</button>
+            {email} · <button className="underline" onClick={() => signOut()}>{t('Salir')}</button>
           </p>
         </div>
         {abierta && (
           <button className="btn-primary" onClick={() => { setOk(false); setRenueva(null); setEditando(null) }}>
-            {lista.length ? '+ Inscribir a otro jugador' : 'Empezar inscripción'}
+            {t(lista.length ? '+ Inscribir a otro jugador' : 'Empezar inscripción')}
           </button>
         )}
       </div>
 
       {ok && (
         <p className="alert-ok mb-4">
-          Solicitud enviada. {lista.some((i) => i.estado === 'enviada' && documentosQueFaltan(i, requeridos, documentos).length > 0)
+          {t('Solicitud enviada.')} {t(lista.some((i) => i.estado === 'enviada' && documentosQueFaltan(i, requeridos, documentos).length > 0)
             ? 'Ahora sube los documentos que faltan, más abajo.'
-            : 'Entra aquí con tu correo para ver la respuesta del club.'}
+            : 'Entra aquí con tu correo para ver la respuesta del club.')}
         </p>
       )}
-      {error && <p role="alert" className="alert-error mb-4">{error}</p>}
-      {!abierta && <p className="alert-info mb-4">Ahora mismo no hay inscripciones abiertas.</p>}
+      {error && <p role="alert" className="alert-error mb-4">{tr(error)}</p>}
+      {!abierta && <p className="alert-info mb-4">{t('Ahora mismo no hay inscripciones abiertas.')}</p>}
 
       {abierta && porRenovar.length > 0 && (
         <section className="card mb-5 p-4">
-          <h2 className="font-semibold">Renovar para la temporada {abierta.nombre}</h2>
-          <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-300">Con los datos de la última vez ya rellenados.</p>
+          <h2 className="font-semibold">{t('Renovar para la temporada {temporada}', { temporada: abierta.nombre })}</h2>
+          <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-300">{t('Con los datos de la última vez ya rellenados.')}</p>
           <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {porRenovar.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="font-medium">{i.nombre} {i.apellidos}</span>
-                <button className="btn-primary" aria-label={`Renovar a ${i.nombre} ${i.apellidos}`} onClick={() => { setOk(false); setRenueva(i); setEditando(null) }}>
-                  Renovar
+                <button className="btn-primary" aria-label={t('Renovar a {nombre}', { nombre: `${i.nombre} ${i.apellidos}` })} onClick={() => { setOk(false); setRenueva(i); setEditando(null) }}>
+                  {t('Renovar')}
                 </button>
               </li>
             ))}
@@ -207,7 +229,7 @@ function MisSolicitudes({ email }: { email: string }) {
       )}
 
       {lista.length === 0 ? (
-        <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">Aún no has enviado ninguna solicitud.</div>
+        <div className="card p-6 text-center text-zinc-600 dark:text-zinc-300">{t('Aún no has enviado ninguna solicitud.')}</div>
       ) : (
         <ul className="space-y-3">
           {lista.map((i) => (
@@ -216,16 +238,16 @@ function MisSolicitudes({ email }: { email: string }) {
                 <div>
                   <p className="font-semibold">{i.nombre} {i.apellidos}</p>
                   <p className="text-sm text-zinc-600 dark:text-zinc-300">
-                    {temporadas.find((t) => t.id === i.temporada_id)?.nombre} · enviada el {fechaEs(i.created_at)}
+                    {temporadas.find((x) => x.id === i.temporada_id)?.nombre} · {t('enviada el {fecha}', { fecha: fechaEs(i.created_at) })}
                   </p>
                 </div>
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${ESTADOS[i.estado].clase}`}>
-                  {ESTADOS[i.estado].familia}
+                  {tr(ESTADOS[i.estado].familia)}
                 </span>
               </div>
               {i.mensaje_club && (
                 <p className="mt-3 whitespace-pre-line rounded-lg bg-zinc-500/10 p-3 text-sm">
-                  <strong>Mensaje del club:</strong> {i.mensaje_club}
+                  <strong>{t('Mensaje del club:')}</strong> {i.mensaje_club}
                 </p>
               )}
               {(i.estado === 'enviada' || i.estado === 'correccion') && (
@@ -233,7 +255,7 @@ function MisSolicitudes({ email }: { email: string }) {
                   className={`mt-3 ${i.estado === 'correccion' ? 'btn-primary' : 'btn-secondary'}`}
                   onClick={() => { setOk(false); setEditando(i) }}
                 >
-                  {i.estado === 'correccion' ? 'Corregir datos' : 'Modificar datos'}
+                  {t(i.estado === 'correccion' ? 'Corregir datos' : 'Modificar datos')}
                 </button>
               )}
               <CuotasFamilia

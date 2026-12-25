@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useIdioma } from '../../lib/idioma'
 import type { EstadioInfo } from '../../types/db'
 import Spinner from '../../components/Spinner'
 
 export default function EstadioPage() {
+  const { t } = useIdioma()
   const [estadio, setEstadio] = useState<EstadioInfo | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -19,17 +21,17 @@ export default function EstadioPage() {
       })
   }, [])
 
-  if (loading) return <Spinner label="Cargando…" />
+  if (loading) return <Spinner label={t('Cargando…')} />
 
   const e = estadio ?? {}
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">{e.nombre || 'Estadio'}</h1>
+      <h1 className="mb-6 text-3xl font-extrabold text-zinc-900 dark:text-white">{e.nombre || t('Estadio')}</h1>
 
       {e.direccion && (
         <p className="mb-4 text-zinc-600 dark:text-zinc-300">
-          <span className="font-semibold text-gold">Dirección:</span> {e.direccion}
+          <span className="font-semibold text-gold">{t('Dirección')}:</span> {e.direccion}
         </p>
       )}
 
@@ -45,7 +47,7 @@ export default function EstadioPage() {
 
       {!e.direccion && !e.info && (!e.fotos || e.fotos.length === 0) && (
         <div className="card p-6 text-center text-zinc-500 dark:text-zinc-400">
-          No hay información del estadio disponible.
+          {t('No hay información del estadio disponible.')}
         </div>
       )}
     </div>
